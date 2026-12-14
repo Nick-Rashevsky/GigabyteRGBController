@@ -3,7 +3,7 @@ set -euo pipefail
 
 target=$1
 phase=$2
-export QT_QPA_PLATFORM=offscreen
+export LC_ALL=C.UTF-8 QT_QPA_PLATFORM=offscreen
 export CMAKE_BUILD_PARALLEL_LEVEL="${CMAKE_BUILD_PARALLEL_LEVEL:-4}"
 export DEBIAN_FRONTEND=noninteractive
 
@@ -68,12 +68,15 @@ if [[ $phase == build ]]; then
             ;;
         arch)
             pacman -S --noconfirm --needed cmake ninja qt6-base qt6-declarative \
-                qt6-tools qt6-wayland hicolor-icon-theme
+                qt6-tools qt6-wayland hicolor-icon-theme glibc-locales
             ;;
     esac
 
     for locale in en_US ru_RU zh_CN fr_FR; do
-        localedef -i "$locale" -f UTF-8 "$locale.UTF-8"
+        if ! locale -a | grep -Fix "$locale.utf8" >/dev/null; then
+            localedef -i "$locale" -f UTF-8 "$locale.UTF-8"
+        fi
+        locale -a | grep -Fix "$locale.utf8"
     done
     locale -a
 
@@ -110,7 +113,7 @@ if [[ $phase == build ]]; then
             sed -i "s/sha256sums=('SKIP')/sha256sums=('$digest')/" PKGBUILD
             runuser -u builder -- makepkg --noconfirm
             runuser -u builder -- makepkg --printsrcinfo | sed -E "s/$digest/SKIP/" > /tmp/SRCINFO
-            diff -u "$src/packaging/arch/.SRCINFO" /tmp/SRCINFO
+            diff -u <(sort "$src/packaging/arch/.SRCINFO") <(sort /tmp/SRCINFO)
             pkg=(gigabytergbcontroller-"$version"-*-x86_64.pkg.tar.zst)
             pacman -Qlp "${pkg[0]}"
             cp "${pkg[0]}" /output/
@@ -123,10 +126,10 @@ elif [[ $phase == verify ]]; then
     case "$target" in
         debian13|ubuntu2604) apt-get install -y /output/*.deb ;;
         fedora44) dnf -y install /output/*.rpm ;;
-        opensuse160) zypper --non-interactive install --allow-unsigned-rpm /output/*.rpm ;;
+        opensuse160) zypper --non-interactive install --allow-unsigned-rpm findutils diffutils /output/*.rpm ;;
         arch) pacman -U --noconfirm /output/*.pkg.tar.zst ;;
         appimage)
-            apt-get install -y --no-install-recommends libgl1 libegl1 libx11-6 libxkbcommon0 \
+            apt-get install -y --no-install-recommends libgl1 libegl1 libopengl0 libx11-6 libxkbcommon0 \
                 libxcb1 libfontconfig1 libdbus-1-3 fonts-dejavu-core
             ;;
     esac

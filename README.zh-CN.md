@@ -73,7 +73,8 @@ LampArray 比厂商协议的 8 区域**更粗**，它的价值在于协议标准
 
 请选择对应发行版和版本的 x86-64 安装包。Arch 使用
 `sudo pacman -U ./文件.pkg.tar.zst`，Debian 和 Ubuntu 使用
-`sudo apt install ./文件.deb`，Fedora 使用 `sudo dnf install ./文件.rpm`。
+`sudo apt install ./文件.deb`，Fedora 使用 `sudo dnf install ./文件.rpm`，openSUSE Leap 使用
+`sudo zypper install ./文件.rpm`。
 AppImage 以普通用户身份运行，udev 规则和 systemd 服务由单独的归档包提供。
 [安装说明](BUILD.md#native-packages) · [验证结果](MULTI_DISTRO_REPORT.md)
 

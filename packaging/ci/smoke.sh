@@ -2,6 +2,8 @@
 set -euo pipefail
 
 target=$1
+command -v find >/dev/null
+command -v cmp >/dev/null
 export LC_ALL=C.UTF-8 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
 test_root=$(mktemp -d)
 trap 'rm -rf "$test_root"' EXIT

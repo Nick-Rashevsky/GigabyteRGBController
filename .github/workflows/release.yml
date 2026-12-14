@@ -68,14 +68,18 @@ jobs:
         env:
           GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
           TAG: "${{ github.ref_name }}"
+          GH_REPO: "${{ github.repository }}"
         shell: bash
         run: |
           set -euo pipefail
           version=$(sed -nE 's/^ *VERSION ([0-9]+\.[0-9]+\.[0-9]+)$/\1/p' CMakeLists.txt)
           test "$TAG" = "v$version"
           test "$TAG" != v0.1.0
-          if gh release view "$TAG" >/dev/null 2>&1; then
+          if existing=$(gh api --include "repos/$GH_REPO/releases/tags/$TAG" 2>&1); then
             echo "Release already exists"
+            exit 1
+          elif ! grep -Eq '^HTTP/[^ ]+ 404([[:space:]]|$)' <<<"$existing"; then
+            echo "Could not verify that this tag has no release"
             exit 1
           fi
           (cd release && sha256sum --strict -c SHA256SUMS)

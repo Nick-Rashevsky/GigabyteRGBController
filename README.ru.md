@@ -58,7 +58,8 @@ GigabyteRGBController управляет подсветкой материнск
 
 Выберите пакет для своей версии дистрибутива. Для Arch используйте
 `sudo pacman -U ./пакет.pkg.tar.zst`, для Debian и Ubuntu —
-`sudo apt install ./пакет.deb`, для Fedora — `sudo dnf install ./пакет.rpm`.
+`sudo apt install ./пакет.deb`, для Fedora — `sudo dnf install ./пакет.rpm`, для openSUSE Leap —
+`sudo zypper install ./пакет.rpm`.
 Для AppImage системные правила udev и службы поставляются отдельным архивом.
 В руководстве приведены точные имена файлов, команды удаления и сборки.
 [Руководство](BUILD.md#native-packages) · [Результаты проверки](MULTI_DISTRO_REPORT.md)

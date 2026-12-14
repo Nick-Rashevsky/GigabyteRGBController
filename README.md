@@ -50,8 +50,8 @@ GigabyteRGBController controls Gigabyte motherboard lighting on Linux through RG
 
 Choose the package built for your distribution and version, then use
 `pacman -U` for Arch, `apt install ./package.deb` for Debian or Ubuntu, or
-`dnf install ./package.rpm` for Fedora. The AppImage has a separate host
-integration archive. See the build guide for exact filenames and removal
+`dnf install ./package.rpm` for Fedora, or `zypper install ./package.rpm` for
+openSUSE Leap. The AppImage has a separate host integration archive. See the build guide for exact filenames and removal
 commands, and check the report for the tested environments.
 [Install guide](BUILD.md#native-packages) · [Verification matrix](MULTI_DISTRO_REPORT.md)
 

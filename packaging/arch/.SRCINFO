@@ -5,6 +5,7 @@ pkgbase = gigabytergbcontroller
 	url = https://github.com/Nick-Rashevsky/GigabyteRGBController
 	arch = x86_64
 	license = GPL-3.0-or-later
+	checkdepends = glibc-locales
 	makedepends = cmake
 	makedepends = ninja
 	makedepends = qt6-tools
