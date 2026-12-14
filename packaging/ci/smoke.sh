@@ -51,6 +51,7 @@ printf '[General]\nlanguage=zh_CN\ntheme=macchiato\n' | cmp - "$XDG_CONFIG_HOME/
 test ! -e "$XDG_CONFIG_HOME/GigabyteRGBController/zones.ini"
 
 # The container has no hidraw passthrough. Check that the normal UI stays up.
+test -z "$(find /dev -maxdepth 1 -name 'hidraw*' -print -quit)"
 status=0
 timeout 3 "$binary" -platform offscreen || status=$?
 test "$status" -eq 124

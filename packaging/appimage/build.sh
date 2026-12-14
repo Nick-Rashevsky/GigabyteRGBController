@@ -12,6 +12,7 @@ cmake -S "$src" -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
 cmake --build build --parallel "${CMAKE_BUILD_PARALLEL_LEVEL:-4}"
 ctest --test-dir build --output-on-failure
 DESTDIR="$appdir" cmake --install build
+install -Dm644 "$src/LICENSE" "$appdir/usr/share/licenses/GigabyteRGBController/LICENSE"
 
 for tool in linuxdeploy linuxdeploy-plugin-qt; do
     curl -fL --retry 3 "https://github.com/linuxdeploy/$tool/releases/download/continuous/$tool-x86_64.AppImage" -o "$tool-x86_64.AppImage"

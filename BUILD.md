@@ -56,7 +56,7 @@ installing integration files manually. The opt-in commands are
 
 ## Build from source
 
-Use CMake, a C++17 compiler, Ninja and Qt 6 with Qt Quick, LinguistTools
+Use CMake, a C++17 compiler, Ninja and Qt 6.5.3 or later with Qt Quick, LinguistTools
 and Qt Test. The distro-specific build and QML runtime dependencies are
 listed in [the container script](packaging/ci/container.sh). For Arch, install
 them with the following command.

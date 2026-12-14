@@ -6,7 +6,7 @@ License:        GPL-3.0-or-later
 URL:            https://github.com/Nick-Rashevsky/GigabyteRGBController
 Source0:        GigabyteRGBController-%{version}.tar.gz
 BuildRequires:  gcc-c++, cmake, ninja-build
-BuildRequires:  cmake(Qt6Core) >= 6.5
+BuildRequires:  cmake(Qt6Core) >= 6.5.3
 BuildRequires:  cmake(Qt6Quick), cmake(Qt6QuickControls2), cmake(Qt6QuickLayouts)
 BuildRequires:  cmake(Qt6DBus), cmake(Qt6Test), cmake(Qt6LinguistTools)
 Requires:       hicolor-icon-theme

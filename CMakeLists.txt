@@ -16,7 +16,7 @@ endif()
 
 include(GNUInstallDirs)
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS
+find_package(Qt6 6.5.3 REQUIRED COMPONENTS
     Core DBus Gui LinguistTools Qml Quick QuickControls2 QuickLayouts)
 qt_standard_project_setup(REQUIRES 6.5)
 
@@ -137,7 +137,7 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
-    find_package(Qt6 6.5 REQUIRED COMPONENTS Test)
+    find_package(Qt6 6.5.3 REQUIRED COMPONENTS Test)
     add_executable(tst_protocol
         tests/tst_protocol.cpp
         src/RgbFusion2.cpp
