@@ -8,8 +8,8 @@ Item {
     id: root
 
     property string title
-    property string leftCaption:  "最小"
-    property string rightCaption: "最大"
+    property string leftCaption:  qsTr("Minimum")
+    property string rightCaption: qsTr("Maximum")
     property string valueText: ""
 
     property int from: 0
@@ -84,7 +84,7 @@ Item {
             radius: 7
             color: bar.pressed ? Theme.accent : Theme.text
             border.width: 1
-            border.color: Qt.rgba(0, 0, 0, 0.4)
+            border.color: Theme.inputBorder
 
             Behavior on color { ColorAnimation { duration: Theme.anim } }
         }

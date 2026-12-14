@@ -108,14 +108,11 @@ class Controller : public QObject
                                            NOTIFY lampChanged)
 
 public:
-    explicit Controller(QObject *parent = nullptr);
+    enum class Startup { Live, Screenshot };
+    explicit Controller(Startup startup, QObject *parent = nullptr);
     ~Controller() override;
 
     QString appVersion() const;
-
-    // Screenshot mode renders one frame at a fixed size and quits; letting that
-    // land in the config would mean a build-time aid moving the user's window.
-    void setSavesWindowState(bool on) { m_savesWindow = on; }
 
     bool    connected() const { return m_rgb.isOpen(); }
     QString deviceName() const;
@@ -364,12 +361,12 @@ private:
     bool m_detecting  = false;
     int  m_detectZone = 0;
 
-    QString m_lampInfo    = QStringLiteral("未连接");
+    QString m_lampInfo    = tr("Disconnected");
     QColor  m_lampColour  = QColor(0, 128, 255);
     bool    m_autonomous  = true;
 
     Config::WindowState m_window;
-    bool                m_savesWindow = true;
+    const Startup       m_startup;
 
     QTimer m_flushTimer;
     QTimer m_watchTimer;

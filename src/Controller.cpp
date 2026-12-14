@@ -40,17 +40,17 @@ QString hintFor(RgbFusion2::Mode m)
 {
     switch (m) {
     case RgbFusion2::Mode::Static:
-        return QStringLiteral("固定颜色常亮，不随时间变化。");
+        return Controller::tr("Keeps the selected color steady.");
     case RgbFusion2::Mode::Breathing:
-        return QStringLiteral("在最小与最大亮度之间平滑起伏。");
+        return Controller::tr("Fades smoothly between minimum and maximum brightness.");
     case RgbFusion2::Mode::Flash:
-        return QStringLiteral("每个周期闪一次，其余时间熄灭。");
+        return Controller::tr("Flashes once per cycle.");
     case RgbFusion2::Mode::DoubleFlash:
-        return QStringLiteral("每个周期连闪两次，其余时间熄灭。");
+        return Controller::tr("Flashes twice in quick succession per cycle.");
     case RgbFusion2::Mode::ColorCycle:
-        return QStringLiteral("由控制器自行循环色相，不使用所选颜色。");
+        return Controller::tr("The controller cycles through hues independently of the selected color.");
     case RgbFusion2::Mode::Off:
-        return QStringLiteral("熄灭该区域。设置会被保留，重新选择效果即可恢复。");
+        return Controller::tr("Turns off the zone. Select an effect to resume with the saved settings.");
     }
     return QString();
 }
@@ -63,10 +63,18 @@ const QColor kPresets[] = {
 
 } // namespace
 
-Controller::Controller(QObject *parent)
+Controller::Controller(Startup startup, QObject *parent)
     : QObject(parent)
     , m_customColours(Config::kCustomColourSlots)
+    , m_startup(startup)
 {
+    // Render defaults in screenshot mode. Do not initialize the lighting
+    // backend, read or write its config, start timers or subscribe to logind.
+    if (m_startup == Startup::Screenshot) {
+        setStatus(tr("Screenshot mode"));
+        return;
+    }
+
     connect(&m_rgb, &RgbFusion2::traffic, this, &Controller::onTraffic);
     connect(&m_lamp, &LampArray::traffic, this, &Controller::onTraffic);
 
@@ -76,7 +84,7 @@ Controller::Controller(QObject *parent)
     connect(&m_flushTimer, &QTimer::timeout, this, &Controller::flush);
 
     if (Config::load(m_zones)) {
-        log(QStringLiteral("已载入配置 %1").arg(Config::path()));
+        log(tr("Loaded configuration %1").arg(Config::path()));
         // A full power cycle wipes the controller, and it offers no way to read
         // its current effects back - so a loaded config counts as pending until
         // it has actually been pushed, otherwise the apply button would be
@@ -116,7 +124,7 @@ Controller::Controller(QObject *parent)
         QStringLiteral("PrepareForSleep"),
         this, SLOT(onPrepareForSleep(bool)));
     if (!sleepSignal)
-        log(QStringLiteral("未能订阅 logind 的睡眠信号，唤醒后不会自动恢复灯效。"));
+        log(tr("Could not subscribe to logind sleep signals. Lighting will not be restored automatically after wake."));
 
     connectDevice();
     connectLampArray();
@@ -135,7 +143,8 @@ QString Controller::appVersion() const
 
 void Controller::scheduleSave()
 {
-    m_saveTimer.start();
+    if (m_startup == Startup::Live)
+        m_saveTimer.start();
 }
 
 void Controller::saveNow()
@@ -148,6 +157,9 @@ void Controller::saveNow()
 
 void Controller::connectDevice()
 {
+    if (m_startup == Startup::Screenshot)
+        return;
+
     m_rgb.close();
     // A rescan is the one thing that can legitimately follow a power cycle, so
     // it is also the only thing that clears the hang.
@@ -165,34 +177,34 @@ void Controller::connectDevice()
     }
     m_lastOpenError.clear();
     if (!m_rgb.initialize(&error)) {
-        setStatus(QStringLiteral("已打开 %1，但初始化失败：%2")
+        setStatus(tr("Opened %1, but initialization failed: %2")
                       .arg(m_rgb.devicePath(), error), true);
         emit deviceChanged();
         return;
     }
 
-    setStatus(QStringLiteral("RGB Fusion 接口就绪。"));
+    setStatus(tr("RGB Fusion interface ready."));
     emit deviceChanged();
 }
 
 QString Controller::deviceName() const
 {
     if (!m_rgb.isOpen())
-        return QStringLiteral("未连接");
+        return tr("Disconnected");
     const QString n = m_rgb.deviceInfo().productName;
-    return n.isEmpty() ? QStringLiteral("(未命名控制器)") : n;
+    return n.isEmpty() ? tr("(Unnamed controller)") : n;
 }
 
 QString Controller::deviceDetail() const
 {
     if (!m_rgb.isOpen()) {
         return m_lastOpenError.isEmpty()
-                   ? QStringLiteral("没有找到 RGB Fusion 接口")
+                   ? tr("RGB Fusion interface not found")
                    : m_lastOpenError;
     }
 
     const RgbFusion2::DeviceInfo &i = m_rgb.deviceInfo();
-    return QStringLiteral("固件 %1  ·  芯片 0x%2  ·  %3")
+    return tr("Firmware %1  ·  Chip 0x%2  ·  %3")
         .arg(i.firmwareVersion)
         .arg(i.chipId, 0, 16)
         .arg(m_rgb.devicePath());
@@ -234,7 +246,7 @@ void Controller::watchdogTick()
         // "waiting for it to come back" is the wrong thing to leave on screen -
         // it is not coming back on its own. checkWedged() already said so.
         if (!m_wedged)
-            setStatus(QStringLiteral("控制器已断开（%1 消失），正在等待重新出现…").arg(gone), true);
+            setStatus(tr("Controller disconnected (%1 disappeared). Waiting for it to return…").arg(gone), true);
         return;
     }
 
@@ -253,7 +265,7 @@ void Controller::watchdogTick()
     m_wedged = false;
 
     emit deviceChanged();
-    reapplySaved(QStringLiteral("控制器已重新连接"));
+    reapplySaved(tr("Controller reconnected"));
 }
 
 void Controller::reapplySaved(const QString &reason)
@@ -266,7 +278,7 @@ void Controller::reapplySaved(const QString &reason)
     }
 
     if (!hasManagedZones()) {
-        setStatus(QStringLiteral("%1：没有已保存的灯效可恢复。").arg(reason));
+        setStatus(tr("%1. No saved lighting to restore.").arg(reason));
         return;
     }
 
@@ -275,7 +287,7 @@ void Controller::reapplySaved(const QString &reason)
                                    : Config::apply(m_rgb, m_zones, &error);
     if (m_autoApply && ok) {
         setPending(false);
-        setStatus(QStringLiteral("%1，灯效已恢复。").arg(reason));
+        setStatus(tr("%1. Lighting restored.").arg(reason));
         return;
     }
 
@@ -283,15 +295,15 @@ void Controller::reapplySaved(const QString &reason)
     // the wrong call - the button lighting up is the whole signal.
     setPending(true);
     setStatus(m_autoApply
-                  ? QStringLiteral("%1，但恢复灯效失败：%2").arg(reason, error)
-                  : QStringLiteral("%1，点「应用」恢复灯效。").arg(reason),
+                  ? tr("%1. Could not restore lighting: %2").arg(reason, error)
+                  : tr("%1. Select Apply to restore lighting.").arg(reason),
               m_autoApply);
 }
 
 void Controller::onPrepareForSleep(bool sleeping)
 {
     if (sleeping) {
-        log(QStringLiteral("系统即将进入睡眠。"));
+        log(tr("The system is about to sleep."));
         return;
     }
 
@@ -299,7 +311,7 @@ void Controller::onPrepareForSleep(bool sleeping)
     // watchdog owns the reconnect. This timer covers the other case: the node
     // survived, but the controller lost its state to the power cut.
     QTimer::singleShot(2000, this, [this]() {
-        reapplySaved(QStringLiteral("已从睡眠唤醒"));
+        reapplySaved(tr("System resumed from sleep"));
     });
 }
 
@@ -314,10 +326,7 @@ bool Controller::checkWedged()
     m_wedged = true;
     m_flushTimer.stop();
     setPending(hasManagedZones());
-    setStatus(QStringLiteral(
-                  "控制器固件已停止响应，主板断电前无法恢复。"
-                  "请关机后切断电源（关闭电源开关或拔掉电源线）约 10 秒再开机；"
-                  "重启是不够的，这颗芯片走 +5VSB 供电。"),
+    setStatus(tr("The controller firmware stopped responding. Shut down and disconnect power for about 10 seconds, then start the computer again. The chip receives standby power (+5VSB) through a reboot."),
               true);
     return true;
 }
@@ -353,7 +362,7 @@ QVariantList Controller::zones() const
         m[QStringLiteral("index")]     = i;
         m[QStringLiteral("name")]      = z.name;
         m[QStringLiteral("label")]     = z.name.isEmpty()
-                                             ? QStringLiteral("区域 %1").arg(i + 1)
+                                             ? tr("Zone %1").arg(i + 1)
                                              : z.name;
         m[QStringLiteral("colour")]    = z.colour;
         m[QStringLiteral("lit")]       = z.mode != RgbFusion2::Mode::Off;
@@ -429,19 +438,18 @@ void Controller::toggleZone(int zone)
 QString Controller::selectionLabel() const
 {
     if (m_selection == 0xFF)
-        return QStringLiteral("全部区域");
+        return tr("All zones");
 
     const int one = selectedZone();
     if (one >= 0) {
         const QString &n = m_zones[one].name;
-        return n.isEmpty() ? QStringLiteral("区域 %1").arg(one + 1) : n;
+        return n.isEmpty() ? tr("Zone %1").arg(one + 1) : n;
     }
 
     int count = 0;
     for (int i = 0; i < RgbFusion2::kZoneCount; ++i)
         count += isSelected(i) ? 1 : 0;
-    // No space before the measure word: "应用到3个区域" is the button's whole text.
-    return QStringLiteral("%1个区域").arg(count);
+    return tr("%n zone(s)", nullptr, count);
 }
 
 int Controller::representativeZone() const
@@ -478,8 +486,8 @@ void Controller::renameZone(int zone, const QString &name)
     emit zonesChanged();
     emit selectedZoneChanged();
     setStatus(m_zones[zone].name.isEmpty()
-                  ? QStringLiteral("区域 %1 已恢复默认名称。").arg(zone + 1)
-                  : QStringLiteral("区域 %1 已命名为「%2」。")
+                  ? tr("Zone %1 was reset to its default name.").arg(zone + 1)
+                  : tr("Zone %1 was renamed to “%2”.")
                         .arg(zone + 1).arg(m_zones[zone].name));
 }
 
@@ -573,10 +581,13 @@ void Controller::setBrightness(int v)
     if (clamped == m_zones[representativeZone()].brightness)
         return;
     forSelectedZones([&](ZoneSetting &z) {
-        z.brightness = clamped;
-        z.managed    = true;
-        if (z.minBrightness > clamped)
-            z.minBrightness = clamped;
+        // Selected zones may use different effects. Off keeps the stored level
+        // for when lighting is enabled again.
+        const int cap = RgbFusion2::maxBrightness(z.mode);
+        z.brightness = cap > 0 ? qMin(clamped, cap) : clamped;
+        z.managed = true;
+        if (z.minBrightness > z.brightness)
+            z.minBrightness = z.brightness;
     });
     emit settingsChanged();
     scheduleFlush();
@@ -641,13 +652,13 @@ bool Controller::pushCurrent(QString *error)
         if (!m_rgb.setZone(i, z.mode, z.colour, z.brightness, z.speed,
                            z.minBrightness, error)) {
             if (error)
-                *error = QStringLiteral("区域 %1 设置失败：%2").arg(i + 1).arg(*error);
+                *error = tr("Could not set zone %1: %2").arg(i + 1).arg(*error);
             return false;
         }
     }
     if (!m_rgb.apply(error)) {
         if (error)
-            *error = QStringLiteral("提交失败：%1").arg(*error);
+            *error = tr("Could not commit changes: %1").arg(*error);
         return false;
     }
     return true;
@@ -671,20 +682,19 @@ void Controller::setLampFallback(bool on)
         QString error;
         if (m_lamp.isOpen())
             m_lamp.setAutonomousMode(true, &error);
-        setStatus(QStringLiteral("已切回硬件效果通道。"));
+        setStatus(tr("Switched back to hardware effects."));
         setPending(hasManagedZones());
         return;
     }
 
     QString error;
     if (!pushCurrent(&error)) {
-        setStatus(QStringLiteral("已切到 LampArray 通道，但下发失败：%1").arg(error), true);
+        setStatus(tr("Switched to LampArray, but the update failed: %1").arg(error), true);
         setPending(true);
         return;
     }
     setPending(false);
-    setStatus(QStringLiteral(
-        "已切到 LampArray 通道。八个区会合并成一种颜色，动态效果不可用。"));
+    setStatus(tr("Switched to LampArray. All eight zones share one color and animated effects are unavailable."));
 }
 
 void Controller::flush()
@@ -706,7 +716,7 @@ void Controller::flush()
 void Controller::apply()
 {
     if (m_lampFallback ? !m_lamp.isOpen() : !m_rgb.isOpen()) {
-        setStatus(QStringLiteral("设备未连接。"), true);
+        setStatus(tr("The device is disconnected."), true);
         return;
     }
     if (!m_lampFallback && checkWedged())
@@ -730,14 +740,14 @@ void Controller::apply()
     setPending(false);
     emit zonesChanged();
     setStatus(m_lampFallback
-                  ? QStringLiteral("已通过 LampArray 应用，配置已保存。")
-                  : QStringLiteral("已应用 %1 个区域，配置已保存。").arg(sent));
+                  ? tr("Applied via LampArray and saved the configuration.")
+                  : tr("Zones updated: %1. Configuration saved.").arg(sent));
 }
 
 void Controller::allOff()
 {
     if (m_lampFallback ? !m_lamp.isOpen() : !m_rgb.isOpen()) {
-        setStatus(QStringLiteral("设备未连接。"), true);
+        setStatus(tr("The device is disconnected."), true);
         return;
     }
     if (!m_lampFallback && checkWedged())
@@ -755,19 +765,19 @@ void Controller::allOff()
 
     if (m_lampFallback) {
         if (!Config::applyViaLamp(m_lamp, m_zones, &error)) {
-            handleIoFailure(QStringLiteral("关闭失败：%1").arg(error));
+            handleIoFailure(tr("Could not turn off lighting: %1").arg(error));
             return;
         }
     } else {
         for (int i = 0; i < RgbFusion2::kZoneCount; ++i) {
             if (!m_rgb.setZone(i, RgbFusion2::Mode::Off, QColor(), 0,
                                RgbFusion2::Speed::Normal, 0, &error)) {
-                handleIoFailure(QStringLiteral("区域 %1 关闭失败：%2").arg(i + 1).arg(error));
+                handleIoFailure(tr("Could not turn off zone %1: %2").arg(i + 1).arg(error));
                 return;
             }
         }
         if (!m_rgb.apply(&error)) {
-            handleIoFailure(QStringLiteral("提交失败：%1").arg(error));
+            handleIoFailure(tr("Could not commit changes: %1").arg(error));
             return;
         }
     }
@@ -776,7 +786,7 @@ void Controller::allOff()
     setPending(false);
     emit zonesChanged();
     emit settingsChanged();
-    setStatus(QStringLiteral("所有区域已关闭。"));
+    setStatus(tr("All zones are off."));
 }
 
 // ---- profiles --------------------------------------------------------------
@@ -784,7 +794,7 @@ void Controller::allOff()
 void Controller::selectProfile(const QString &name)
 {
     if (!Config::loadProfile(name, m_zones)) {
-        setStatus(QStringLiteral("方案「%1」不存在。").arg(name), true);
+        setStatus(tr("Profile “%1” does not exist.").arg(name), true);
         return;
     }
 
@@ -802,14 +812,14 @@ void Controller::selectProfile(const QString &name)
     if (m_autoApply && m_rgb.isOpen() && !m_detecting)
         m_flushTimer.start();
 
-    setStatus(QStringLiteral("已切换到方案「%1」。").arg(name));
+    setStatus(tr("Switched to profile “%1”.").arg(name));
 }
 
 void Controller::saveProfileAs(const QString &name)
 {
     const QString trimmed = name.trimmed();
     if (trimmed.isEmpty()) {
-        setStatus(QStringLiteral("方案名不能为空。"), true);
+        setStatus(tr("Enter a profile name."), true);
         return;
     }
 
@@ -821,18 +831,18 @@ void Controller::saveProfileAs(const QString &name)
     m_profiles      = Config::profileNames();
     emit profilesChanged();
 
-    setStatus(existed ? QStringLiteral("方案「%1」已覆盖。").arg(trimmed)
-                      : QStringLiteral("已保存为新方案「%1」。").arg(trimmed));
+    setStatus(existed ? tr("Profile “%1” was overwritten.").arg(trimmed)
+                      : tr("Saved a new profile named “%1”.").arg(trimmed));
 }
 
 void Controller::updateActiveProfile()
 {
     if (m_activeProfile.isEmpty()) {
-        setStatus(QStringLiteral("当前没有选中的方案，请先「另存为」。"), true);
+        setStatus(tr("No profile is selected. Use Save As to create one."), true);
         return;
     }
     Config::saveProfile(m_activeProfile, m_zones);
-    setStatus(QStringLiteral("方案「%1」已更新为当前设置。").arg(m_activeProfile));
+    setStatus(tr("Profile “%1” was updated with the current settings.").arg(m_activeProfile));
 }
 
 void Controller::deleteProfile(const QString &name)
@@ -846,7 +856,7 @@ void Controller::deleteProfile(const QString &name)
 
     m_profiles = Config::profileNames();
     emit profilesChanged();
-    setStatus(QStringLiteral("方案「%1」已删除。").arg(name));
+    setStatus(tr("Profile “%1” was deleted.").arg(name));
 }
 
 // ---- custom swatches -------------------------------------------------------
@@ -902,7 +912,7 @@ bool Controller::lightOnlyZone(int zone, QString *error)
 void Controller::beginDetection()
 {
     if (!m_rgb.isOpen()) {
-        setStatus(QStringLiteral("设备未连接。"), true);
+        setStatus(tr("The device is disconnected."), true);
         return;
     }
 
@@ -913,7 +923,7 @@ void Controller::beginDetection()
     QString error;
     if (!lightOnlyZone(0, &error)) {
         m_detecting = false;
-        setStatus(QStringLiteral("探测中断：%1").arg(error), true);
+        setStatus(tr("Detection stopped: %1").arg(error), true);
     }
     emit detectionChanged();
 }
@@ -934,7 +944,7 @@ void Controller::answerDetection(bool hasLeds)
 
     QString error;
     if (!lightOnlyZone(m_detectZone, &error)) {
-        setStatus(QStringLiteral("探测中断：%1").arg(error), true);
+        setStatus(tr("Detection stopped: %1").arg(error), true);
         finishDetection();
         return;
     }
@@ -957,7 +967,7 @@ void Controller::finishDetection()
     if (Config::apply(m_rgb, m_zones, &error))
         setPending(false);
     else
-        log(QStringLiteral("探测结束，未恢复灯效：%1").arg(error));
+        log(tr("Detection ended, but lighting could not be restored: %1").arg(error));
 
     QStringList names;
     for (int i = 0; i < RgbFusion2::kZoneCount; ++i) {
@@ -969,24 +979,27 @@ void Controller::finishDetection()
     emit zonesChanged();
     emit settingsChanged();
     setStatus(names.isEmpty()
-                  ? QStringLiteral("探测完成：未发现有灯的区域。")
-                  : QStringLiteral("探测完成：%1 个区域有灯（区域 %2）。")
-                        .arg(names.size()).arg(names.join(QStringLiteral("、"))));
+                  ? tr("Detection complete. No lit zones were found.")
+                  : tr("Detection complete. Lit zones (%1): %2.")
+                        .arg(names.size()).arg(names.join(tr(", "))));
 }
 
 // ---- LampArray -------------------------------------------------------------
 
 void Controller::connectLampArray()
 {
+    if (m_startup == Startup::Screenshot)
+        return;
+
     m_lamp.close();
 
     QString error;
     if (!m_lamp.openFirstDevice(&error)) {
-        m_lampInfo = QStringLiteral("未连接：%1").arg(error);
+        m_lampInfo = tr("Disconnected: %1").arg(error);
         emit lampChanged();
         return;
     }
-    m_lampInfo = QStringLiteral("已打开 %1，点「读取属性」枚举灯珠。")
+    m_lampInfo = tr("Opened %1. Select Read Attributes to list the lamps.")
                      .arg(m_lamp.devicePath());
     emit lampChanged();
 }
@@ -1000,12 +1013,12 @@ void Controller::lampRescan()
 
     QString error;
     if (!m_lamp.queryAttributes(&error)) {
-        setStatus(QStringLiteral("读取 LampArray 属性失败：%1").arg(error), true);
+        setStatus(tr("Could not read LampArray attributes: %1").arg(error), true);
         return;
     }
 
     const LampArray::Attributes &a = m_lamp.attributes();
-    m_lampInfo = QStringLiteral("%1  ·  灯数 %2  ·  外框 %3×%4×%5 µm  ·  类型 %6  ·  最小刷新间隔 %7 µs")
+    m_lampInfo = tr("%1  ·  Lamps: %2  ·  Bounds: %3×%4×%5 µm  ·  Kind: %6  ·  Min. update interval: %7 µs")
                      .arg(m_lamp.devicePath())
                      .arg(a.lampCount)
                      .arg(a.boundingBoxWidthUm)
@@ -1015,7 +1028,7 @@ void Controller::lampRescan()
                      .arg(a.minUpdateIntervalUs);
 
     emit lampChanged();
-    setStatus(QStringLiteral("已枚举 %1 颗灯。").arg(m_lamp.lamps().size()));
+    setStatus(tr("Lamps enumerated: %1.").arg(m_lamp.lamps().size()));
 }
 
 QVariantList Controller::lamps() const
@@ -1049,20 +1062,20 @@ void Controller::setAutonomousMode(bool on)
 
     QString error;
     if (!m_lamp.setAutonomousMode(on, &error)) {
-        setStatus(QStringLiteral("设置自主模式失败：%1").arg(error), true);
+        setStatus(tr("Could not change autonomous mode: %1").arg(error), true);
         emit lampChanged();   // let the switch snap back
         return;
     }
     m_autonomous = on;
     emit lampChanged();
-    setStatus(on ? QStringLiteral("已交还板载效果控制（自主模式开）。")
-                 : QStringLiteral("已接管灯光控制（自主模式关）。"));
+    setStatus(on ? tr("The board controls lighting (autonomous mode on).")
+                 : tr("The host controls lighting (autonomous mode off)."));
 }
 
 void Controller::lampApplyAll()
 {
     if (m_lamp.attributes().lampCount == 0) {
-        setStatus(QStringLiteral("请先点「读取属性」。"), true);
+        setStatus(tr("Select Read Attributes first."), true);
         return;
     }
 
@@ -1072,10 +1085,10 @@ void Controller::lampApplyAll()
 
     QString error;
     if (!m_lamp.setAll(m_lampColour, 255, &error)) {
-        setStatus(QStringLiteral("设置失败：%1").arg(error), true);
+        setStatus(tr("Could not apply the setting: %1").arg(error), true);
         return;
     }
-    setStatus(QStringLiteral("已将 %1 颗灯设为 %2。")
+    setStatus(tr("Lamps set to %2: %1.")
                   .arg(m_lamp.attributes().lampCount)
                   .arg(m_lampColour.name().toUpper()));
 }
@@ -1084,7 +1097,7 @@ void Controller::lampApplyAll()
 
 void Controller::saveWindow(const QRect &geometry, bool maximized)
 {
-    if (!m_savesWindow)
+    if (m_startup == Startup::Screenshot)
         return;
     m_window.geometry  = geometry;
     m_window.maximized = maximized;
@@ -1096,7 +1109,7 @@ void Controller::saveWindow(const QRect &geometry, bool maximized)
 void Controller::onTraffic(bool outgoing, const QString &label, const QByteArray &data)
 {
     QString text = QStringLiteral("%1 %2")
-                       .arg(outgoing ? QStringLiteral("→ 发送") : QStringLiteral("← 接收"),
+                       .arg(outgoing ? tr("→ Sent") : tr("← Received"),
                             label);
     if (!data.isEmpty()) {
         // These reports are 64 bytes and mostly zero padding; showing all of it
@@ -1105,11 +1118,11 @@ void Controller::onTraffic(bool outgoing, const QString &label, const QByteArray
         while (used > 0 && data.at(used - 1) == char(0))
             --used;
 
-        text += QStringLiteral("  (%1 字节)\n%2")
+        text += tr("  (bytes: %1)\n%2")
                     .arg(data.size())
                     .arg(RgbFusion2::hexDump(data.left(used)));
         if (used < data.size())
-            text += QStringLiteral("\n… 其余 %1 字节为 0").arg(data.size() - used);
+            text += tr("\n… Remaining bytes are zero (%1)").arg(data.size() - used);
     }
     log(text);
 }
@@ -1186,7 +1199,7 @@ void Controller::copyLogToClipboard(bool errorsOnly, const QString &needle)
 {
     const QVariantList lines = filteredLog(errorsOnly, needle);
     QGuiApplication::clipboard()->setText(flattenLog(lines));
-    setStatus(QStringLiteral("已复制 %1 行日志到剪贴板。").arg(lines.size()));
+    setStatus(tr("Log lines copied to the clipboard: %1.").arg(lines.size()));
 }
 
 void Controller::exportLog(const QUrl &file, bool errorsOnly, const QString &needle)
@@ -1194,13 +1207,13 @@ void Controller::exportLog(const QUrl &file, bool errorsOnly, const QString &nee
     const QString path = file.isLocalFile() ? file.toLocalFile() : file.toString();
     QFile f(path);
     if (!f.open(QIODevice::WriteOnly | QIODevice::Text)) {
-        setStatus(QStringLiteral("导出失败：%1").arg(f.errorString()), true);
+        setStatus(tr("Export failed: %1").arg(f.errorString()), true);
         return;
     }
 
     const QVariantList lines = filteredLog(errorsOnly, needle);
     QTextStream(&f) << flattenLog(lines) << "\n";
-    setStatus(QStringLiteral("已导出 %1 行日志到 %2").arg(lines.size()).arg(path));
+    setStatus(tr("Exported log lines to %2: %1").arg(lines.size()).arg(path));
 }
 
 void Controller::clearLog()
@@ -1208,5 +1221,5 @@ void Controller::clearLog()
     m_logBacklog.clear();
     // The QML model is cleared alongside this; logging the fact gives the
     // emptied view a visible starting point.
-    log(QStringLiteral("日志已清空。"));
+    log(tr("The log was cleared."));
 }

@@ -36,14 +36,14 @@ Item {
     // is up, and dims it to make that obvious.
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, 0.55)
+        color: Theme.backdrop
 
         TapHandler { onTapped: {} }
     }
 
     Rectangle {
         anchors.centerIn: parent
-        width: root.cardWidth
+        width: Math.min(root.cardWidth, root.width - 2 * Theme.pad)
         height: layout.implicitHeight + 2 * Theme.pad + 8
         radius: Theme.radius
         color: Theme.card
@@ -63,6 +63,8 @@ Item {
             spacing: 8
 
             Text {
+                width: parent.width
+                wrapMode: Text.Wrap
                 text: root.title
                 color: Theme.text
                 font.pixelSize: Theme.fontTitle

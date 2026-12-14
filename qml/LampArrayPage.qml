@@ -42,7 +42,7 @@ ColumnLayout {
                 }
 
                 PillButton {
-                    text: "读取属性"
+                    text: qsTr("Read Attributes")
                     onClicked: Ctl.lampRescan()
                 }
             }
@@ -60,12 +60,13 @@ ColumnLayout {
                 ColumnLayout {
                     spacing: 2
                     Text {
-                        text: "自主模式"
+                        id: autonomousLabel
+                        text: qsTr("Autonomous mode")
                         color: Theme.text
                         font.pixelSize: Theme.fontBody
                     }
                     Text {
-                        text: "开：板载效果自己跑。关：主机接管，灯光更新才会生效。"
+                        text: qsTr("On: the board runs its own effects. Off: the computer controls the lighting.")
                         color: Theme.textDim
                         font.pixelSize: 11
                     }
@@ -74,6 +75,7 @@ ColumnLayout {
                 Item { Layout.fillWidth: true }
 
                 ToggleSwitch {
+                    Accessible.name: autonomousLabel.text
                     enabled: Ctl.lampConnected
                     checked: Ctl.autonomousMode
                     onToggled: (v) => Ctl.autonomousMode = v
@@ -90,7 +92,7 @@ ColumnLayout {
             spacing: 12
 
             Text {
-                text: "颜色"
+                text: qsTr("Color")
                 color: Theme.textDim
                 font.pixelSize: Theme.fontSmall
             }
@@ -104,7 +106,7 @@ ColumnLayout {
             }
 
             PillButton {
-                text: "全部设为此色"
+                text: qsTr("Set all to this color")
                 primary: true
                 enabled: Ctl.lampConnected
                 onClicked: Ctl.lampApplyAll()
@@ -122,8 +124,8 @@ ColumnLayout {
 
             Text {
                 text: Ctl.lamps.length > 0
-                      ? "已枚举 " + Ctl.lamps.length + " 颗灯"
-                      : "尚未枚举灯珠 — 点上方「读取属性」"
+                      ? qsTr("%n lamp(s) found", "", Ctl.lamps.length)
+                      : qsTr("Select Read Attributes to list the lamps.")
                 color: Theme.textDim
                 font.pixelSize: Theme.fontSmall
             }
@@ -132,12 +134,26 @@ ColumnLayout {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 8
-                Text { Layout.preferredWidth: 60; text: "灯 ID";  color: Theme.textFaint; font.pixelSize: 11 }
+                Text {
+                    id: lampIdHeader
+                    Layout.minimumWidth: implicitWidth
+                    Layout.preferredWidth: Math.max(60, implicitWidth)
+                    text: qsTr("Lamp ID")
+                    color: Theme.textFaint
+                    font.pixelSize: 11
+                }
                 Text { Layout.fillWidth: true;    text: "X (µm)"; color: Theme.textFaint; font.pixelSize: 11 }
                 Text { Layout.fillWidth: true;    text: "Y (µm)"; color: Theme.textFaint; font.pixelSize: 11 }
                 Text { Layout.fillWidth: true;    text: "Z (µm)"; color: Theme.textFaint; font.pixelSize: 11 }
-                Text { Layout.preferredWidth: 140; text: "用途";   color: Theme.textFaint; font.pixelSize: 11 }
-                Text { Layout.preferredWidth: 60; text: "可编程"; color: Theme.textFaint; font.pixelSize: 11 }
+                Text { Layout.preferredWidth: 140; text: qsTr("Purpose");   color: Theme.textFaint; font.pixelSize: 11 }
+                Text {
+                    id: programmableHeader
+                    Layout.minimumWidth: implicitWidth
+                    Layout.preferredWidth: Math.max(100, implicitWidth)
+                    text: qsTr("Programmable")
+                    color: Theme.textFaint
+                    font.pixelSize: 11
+                }
             }
 
             Rectangle {
@@ -161,14 +177,20 @@ ColumnLayout {
                         width: ListView.view.width
                         spacing: 8
 
-                        Text { Layout.preferredWidth: 60;  text: modelData.id;       color: Theme.text;    font.pixelSize: 11; font.family: "monospace" }
+                        Text {
+                            Layout.preferredWidth: lampIdHeader.width
+                            text: modelData.id
+                            color: Theme.text
+                            font.pixelSize: 11
+                            font.family: "monospace"
+                        }
                         Text { Layout.fillWidth: true;     text: modelData.x;        color: Theme.textDim; font.pixelSize: 11; font.family: "monospace" }
                         Text { Layout.fillWidth: true;     text: modelData.y;        color: Theme.textDim; font.pixelSize: 11; font.family: "monospace" }
                         Text { Layout.fillWidth: true;     text: modelData.z;        color: Theme.textDim; font.pixelSize: 11; font.family: "monospace" }
                         Text { Layout.preferredWidth: 140; text: modelData.purposes; color: Theme.textDim; font.pixelSize: 11; elide: Text.ElideRight }
                         Text {
-                            Layout.preferredWidth: 60
-                            text: modelData.programmable ? "是" : "否"
+                            Layout.preferredWidth: programmableHeader.width
+                            text: modelData.programmable ? qsTr("Yes") : qsTr("No")
                             color: modelData.programmable ? Theme.ok : Theme.textFaint
                             font.pixelSize: 11
                         }

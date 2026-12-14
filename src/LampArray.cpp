@@ -34,21 +34,21 @@ QString LampArray::kindName(uint32_t kind)
     // HID Usage Tables 1.4, LampArrayKind values (same numbering as the WinRT
     // Windows.Devices.Lights.LampArrayKind enum).
     switch (kind) {
-    case 0:  return QStringLiteral("未定义");
-    case 1:  return QStringLiteral("键盘");
-    case 2:  return QStringLiteral("鼠标");
-    case 3:  return QStringLiteral("游戏手柄");
-    case 4:  return QStringLiteral("外设");
-    case 5:  return QStringLiteral("场景");
-    case 6:  return QStringLiteral("通知");
-    case 7:  return QStringLiteral("机箱");
-    case 8:  return QStringLiteral("穿戴设备");
-    case 9:  return QStringLiteral("家具");
-    case 10: return QStringLiteral("艺术装置");
-    case 11: return QStringLiteral("耳机");
-    case 12: return QStringLiteral("麦克风");
-    case 13: return QStringLiteral("音箱");
-    default: return QStringLiteral("未知(%1)").arg(kind);
+    case 0:  return tr("Undefined");
+    case 1:  return tr("Keyboard");
+    case 2:  return tr("Mouse");
+    case 3:  return tr("Game controller");
+    case 4:  return tr("Peripheral");
+    case 5:  return tr("Scene");
+    case 6:  return tr("Notification");
+    case 7:  return tr("Chassis");
+    case 8:  return tr("Wearable");
+    case 9:  return tr("Furniture");
+    case 10: return tr("Art installation");
+    case 11: return tr("Headset");
+    case 12: return tr("Microphone");
+    case 13: return tr("Speaker");
+    default: return tr("Unknown (%1)").arg(kind);
     }
 }
 
@@ -56,12 +56,12 @@ QString LampArray::purposeNames(uint32_t purposes)
 {
     // LampPurposes is a bitmask; values from HID Usage Tables 1.4.
     QStringList parts;
-    if (purposes & 0x01) parts << QStringLiteral("控制");
-    if (purposes & 0x02) parts << QStringLiteral("氛围点缀");
-    if (purposes & 0x04) parts << QStringLiteral("品牌标识");
-    if (purposes & 0x08) parts << QStringLiteral("状态指示");
-    if (purposes & 0x10) parts << QStringLiteral("照明");
-    if (purposes & 0x20) parts << QStringLiteral("演示");
+    if (purposes & 0x01) parts << tr("Control");
+    if (purposes & 0x02) parts << tr("Accent");
+    if (purposes & 0x04) parts << tr("Branding");
+    if (purposes & 0x08) parts << tr("Status");
+    if (purposes & 0x10) parts << tr("Illumination");
+    if (purposes & 0x20) parts << tr("Presentation");
     if (parts.isEmpty())
         return QStringLiteral("-");
     return parts.join(QLatin1Char('/'));
@@ -85,7 +85,7 @@ bool LampArray::openFirstDevice(QString *error)
     }
 
     if (error)
-        *error = QStringLiteral("未找到 HID LampArray 接口（Usage Page 0x59）。");
+        *error = tr("HID LampArray interface (Usage Page 0x59) not found.");
     return false;
 }
 
@@ -107,11 +107,11 @@ bool LampArray::queryAttributes(QString *error)
     QByteArray resp;
     if (!m_dev.getFeatureReport(kReportAttributes, kLenAttributes, &resp, error))
         return false;
-    emit traffic(false, QStringLiteral("LampArrayAttributes (报文1)"), resp);
+    emit traffic(false, tr("LampArrayAttributes (report 1)"), resp);
 
     if (resp.size() < kLenAttributes) {
         if (error)
-            *error = QStringLiteral("属性报文过短: %1 字节").arg(resp.size());
+            *error = tr("Attribute report too short: %1 bytes").arg(resp.size());
         return false;
     }
 
@@ -158,7 +158,7 @@ bool LampArray::queryAttributes(QString *error)
     }
 
     emit traffic(false,
-                 QStringLiteral("已枚举 %1 个灯").arg(m_lamps.size()),
+                 tr("Lamps enumerated: %1").arg(m_lamps.size()),
                  QByteArray());
     return true;
 }
@@ -170,7 +170,7 @@ bool LampArray::setAutonomousMode(bool enabled, QString *error)
     buf[1] = static_cast<char>(enabled ? 1 : 0);
 
     return sendReport(buf,
-                      QStringLiteral("LampArrayControl 自主模式=%1").arg(enabled ? 1 : 0),
+                      tr("LampArrayControl autonomous mode=%1").arg(enabled ? 1 : 0),
                       error);
 }
 
@@ -215,7 +215,7 @@ bool LampArray::setLamps(const QVector<QPair<uint16_t, QColor>> &lamps,
             buf[c + 3] = static_cast<char>(intensity);
         }
 
-        if (!sendReport(buf, QStringLiteral("LampMultiUpdate %1 灯").arg(n), error))
+        if (!sendReport(buf, tr("LampMultiUpdate, lamp count: %1").arg(n), error))
             return false;
     }
     return true;
@@ -225,7 +225,7 @@ bool LampArray::setAll(const QColor &colour, uint8_t intensity, QString *error)
 {
     if (m_attrs.lampCount == 0) {
         if (error)
-            *error = QStringLiteral("灯数为 0，请先读取属性。");
+            *error = tr("Lamp count is zero. Read the attributes first.");
         return false;
     }
     return setLampRange(0, static_cast<uint16_t>(m_attrs.lampCount - 1), colour,

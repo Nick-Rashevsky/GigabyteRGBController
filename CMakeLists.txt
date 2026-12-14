@@ -17,7 +17,7 @@ endif()
 # DBus is only used to hear logind's resume announcement; it ships with qtbase,
 # so this adds no package beyond what Qt already brings.
 find_package(Qt6 REQUIRED COMPONENTS
-    Core DBus Gui Qml Quick QuickControls2 QuickLayouts)
+    Core DBus Gui LinguistTools Qml Quick QuickControls2 QuickLayouts)
 
 qt_standard_project_setup(REQUIRES 6.5)
 
@@ -32,6 +32,10 @@ endif()
 
 qt_add_executable(GigabyteRGBController
     src/main.cpp
+    src/Localization.cpp
+    src/Localization.h
+    src/UiPreferences.cpp
+    src/UiPreferences.h
     src/HidRawDevice.cpp
     src/HidRawDevice.h
     src/RgbFusion2.cpp
@@ -87,6 +91,17 @@ qt_add_qml_module(GigabyteRGBController
         qml/ZoneBar.qml
         qml/ProfileBar.qml
         qml/LampArrayPage.qml
+        qml/SettingsPage.qml
+)
+
+qt_add_translations(GigabyteRGBController
+    TS_FILES
+        i18n/grc_en_US.ts
+        i18n/grc_ru_RU.ts
+        i18n/grc_zh_CN.ts
+    RESOURCE_PREFIX /i18n
+    LUPDATE_OPTIONS -locations relative
+    LRELEASE_OPTIONS -nounfinished
 )
 
 target_link_libraries(GigabyteRGBController PRIVATE
@@ -146,6 +161,18 @@ if(BUILD_TESTING)
         target_link_libraries(tst_config PRIVATE Qt6::Test Qt6::Gui)
         target_compile_options(tst_config PRIVATE -Wall -Wextra)
         add_test(NAME config COMMAND tst_config)
+
+        add_executable(tst_ui
+            tests/tst_ui.cpp
+            src/Localization.cpp
+            src/UiPreferences.cpp
+        )
+        target_link_libraries(tst_ui PRIVATE Qt6::Test Qt6::Gui)
+        # Packaging can remap __FILE__ for debug symbols.
+        target_compile_definitions(tst_ui PRIVATE GRC_CATALOG_DIR="${CMAKE_CURRENT_SOURCE_DIR}/i18n")
+        target_compile_options(tst_ui PRIVATE -Wall -Wextra)
+        add_dependencies(tst_ui GigabyteRGBController)
+        add_test(NAME ui COMMAND tst_ui)
     else()
         message(STATUS "Qt6Test not found - skipping tests")
     endif()

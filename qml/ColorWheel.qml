@@ -9,7 +9,7 @@ import GigabyteRGBController
 Item {
     id: root
 
-    property color selected: "#ff0000"
+    property color selected: "red"
 
     // Emitted continuously while dragging; the backend debounces.
     signal picked(color c)
@@ -66,7 +66,7 @@ Item {
         radius: width / 2
         color: "transparent"
         border.width: 1
-        border.color: Qt.rgba(0, 0, 0, 0.35)
+        border.color: Theme.swatchBorder
     }
 
     // ---- cursor ------------------------------------------------------------
@@ -77,7 +77,7 @@ Item {
         radius: 8
         color: "transparent"
         border.width: 2.5
-        border.color: "#ffffff"
+        border.color: Theme.white
         antialiasing: true
 
         // A fully desaturated colour reports hsvHue as -1, which would put the
@@ -94,7 +94,7 @@ Item {
             radius: width / 2
             color: "transparent"
             border.width: 1
-            border.color: Qt.rgba(0, 0, 0, 0.5)
+            border.color: Theme.markerShadow
         }
     }
 

@@ -20,7 +20,7 @@ ColumnLayout {
 
         Text {
             Layout.alignment: Qt.AlignBaseline
-            text: "区域"
+            text: qsTr("Zones")
             color: Theme.textDim
             font.pixelSize: Theme.fontSmall
         }
@@ -30,7 +30,7 @@ ColumnLayout {
         Text {
             Layout.alignment: Qt.AlignBaseline
             Layout.leftMargin: 2
-            text: "Ctrl+点击可多选"
+            text: qsTr("Ctrl+click to select multiple zones")
             color: Theme.textFaint
             font.pixelSize: 11
         }
@@ -38,13 +38,13 @@ ColumnLayout {
         Item { Layout.fillWidth: true }
 
         PillButton {
-            text: "探测有灯区域"
+            text: qsTr("Detect lit zones")
             enabled: Ctl.connected && !Ctl.detecting
             onClicked: root.detectRequested()
         }
 
         PillButton {
-            text: "重命名"
+            text: qsTr("Rename")
             enabled: Ctl.selectedZone >= 0
             onClicked: root.renameRequested(Ctl.selectedZone)
         }
@@ -71,8 +71,8 @@ ColumnLayout {
 
             Text {
                 anchors.centerIn: parent
-                text: "全部"
-                color: parent.isAll ? Theme.accent : Theme.textDim
+                text: qsTr("All")
+                color: parent.isAll ? Theme.accentText : Theme.textDim
                 font.pixelSize: Theme.fontSmall
             }
 
@@ -132,7 +132,7 @@ ColumnLayout {
                                 return Theme.textDim;
                             const c = modelData.colour;
                             return (c.r * 299 + c.g * 587 + c.b * 114) / 1000 > 0.55
-                                   ? "#000000" : "#ffffff";
+                                   ? Theme.black : Theme.white;
                         }
                     }
                 }
@@ -170,10 +170,10 @@ ColumnLayout {
 
                 ToolTipBubble {
                     show: chipHover.hovered
-                    text: modelData.label + "  ·  命令 " + modelData.command + "\n"
+                    text: qsTr("%2  ·  Command %1").arg(modelData.command).arg(modelData.label) + "\n"
                           + (modelData.probed
-                             ? (modelData.connected ? "已探测：有灯" : "已探测：无灯")
-                             : "未探测")
+                             ? (modelData.connected ? qsTr("Detected: lit") : qsTr("Detected: unlit"))
+                             : qsTr("Not checked"))
                           + "  ·  " + modelData.modeName
                 }
             }

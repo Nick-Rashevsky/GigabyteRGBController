@@ -1,7 +1,9 @@
 #include "Config.h"
 #include "Controller.h"
 #include "LampArray.h"
+#include "Localization.h"
 #include "RgbFusion2.h"
+#include "UiPreferences.h"
 
 #include <QCoreApplication>
 #include <QElapsedTimer>
@@ -21,6 +23,11 @@
 #include <unistd.h>
 
 namespace {
+
+struct Cli
+{
+    Q_DECLARE_TR_FUNCTIONS(Cli)
+};
 
 // Set by CMake from the project version.
 #ifndef GRC_VERSION
@@ -60,10 +67,10 @@ int runProbe()
 {
     QTextStream out(stdout);
 
-    out << "=== hidraw 节点枚举 ===\n";
+    out << Cli::tr("=== hidraw device enumeration ===") << "\n";
     const QVector<HidRawInfo> nodes = HidRawDevice::enumerate();
     if (nodes.isEmpty())
-        out << "(没有可见的 hidraw 节点)\n";
+        out << Cli::tr("(No visible hidraw devices)") << "\n";
 
     static const QByteArray kLightingUsage  = QByteArray::fromHex("0689FF09CC");
     static const QByteArray kLampArrayUsage = QByteArray::fromHex("055909 01A101");
@@ -73,34 +80,34 @@ int runProbe()
         const bool isLighting = info.reportDescriptor.contains(kLightingUsage);
         const bool isLamp     = info.reportDescriptor.startsWith(kLampArrayUsage);
 
-        const char *tag = isLighting ? "<= RGB Fusion 接口 (0xFF89/0xCC)"
-                        : isLamp     ? "<= HID LampArray 接口 (0x59)"
-                        : isIte      ? "(ITE，其他接口)"
-                                     : "";
+        const QString tag = isLighting ? Cli::tr("<= RGB Fusion interface (0xFF89/0xCC)")
+                        : isLamp     ? Cli::tr("<= HID LampArray interface (0x59)")
+                        : isIte      ? Cli::tr("(ITE, another interface)")
+                                     : QString();
 
         out << QString::asprintf("%-16s %04x:%04x  %-34s %s\n",
                                  qPrintable(info.path),
                                  info.vendorId, info.productId,
-                                 qPrintable(info.name), tag);
+                                 qPrintable(info.name), qPrintable(tag));
     }
 
-    out << "\n=== 打开灯光接口 ===\n";
+    out << "\n" << Cli::tr("=== Opening the lighting interface ===") << "\n";
     RgbFusion2 rgb;
     QString error;
     if (!rgb.openFirstDevice(&error)) {
-        out << "失败: " << error << "\n";
+        out << Cli::tr("Failed: %1").arg(error) << "\n";
         return 1;
     }
-    out << "已打开: " << rgb.devicePath() << "\n";
+    out << Cli::tr("Opened: %1").arg(rgb.devicePath()) << "\n";
 
     if (!rgb.initialize(&error)) {
-        out << "初始化失败: " << error << "\n";
+        out << Cli::tr("Initialization failed: %1").arg(error) << "\n";
         return 1;
     }
 
     const RgbFusion2::DeviceInfo &info = rgb.deviceInfo();
-    out << "产品名称      : " << info.productName << "\n"
-        << "固件版本      : " << info.firmwareVersion << "\n"
+    out << Cli::tr("Product name  : %1").arg(info.productName) << "\n"
+        << Cli::tr("Firmware      : %1").arg(info.firmwareVersion) << "\n"
         << "Product       : " << info.product << "\n"
         << "DeviceNum     : " << info.deviceNum << "\n"
         << "StripDetect   : 0x" << QString::number(info.stripDetect, 16) << "\n"
@@ -108,50 +115,50 @@ int runProbe()
         << "StripCtrlLen1 : " << info.stripCtrlLength1 << "\n"
         << "SuppCmdFlag   : 0x" << QString::number(info.suppCmdFlag, 16) << "\n"
         << "ChipId        : 0x" << QString::number(info.chipId, 16) << "\n"
-        << "\n原始信息报文:\n" << RgbFusion2::hexDump(info.raw) << "\n";
+        << "\n" << Cli::tr("Raw information report:") << "\n" << RgbFusion2::hexDump(info.raw) << "\n";
 
-    out << "\n=== ARGB 可寻址灯带头 ===\n";
+    out << "\n" << Cli::tr("=== Addressable RGB strip headers ===") << "\n";
     for (int h = 0; h < RgbFusion2::kStripHeaderCount; ++h) {
         RgbFusion2::StripInfo si;
         if (!rgb.scanStripHeader(h, &si, true, &error)) {
-            out << "  灯带头 " << h << ": 扫描失败 - " << error << "\n";
+            out << Cli::tr("  Strip header %1: scan failed — %2").arg(h).arg(error) << "\n";
             continue;
         }
         if (si.numStrip == 0) {
-            out << "  灯带头 " << h << ": 未接灯带\n";
+            out << Cli::tr("  Strip header %1: no strip connected").arg(h) << "\n";
         } else {
             QStringList parts;
             for (uint16_t n : si.ledCounts)
                 parts << QString::number(n);
-            out << "  灯带头 " << h << ": " << si.numStrip << " 段，灯数 "
-                << parts.join(QStringLiteral("+")) << " = " << si.totalLeds << "\n";
+            out << Cli::tr("  Strip header %1: segments: %2, LEDs: %3 = %4").arg(h).arg(si.numStrip)
+                       .arg(parts.join(QLatin1Char('+'))).arg(si.totalLeds) << "\n";
         }
     }
 
-    out << "\n=== HID LampArray 接口 ===\n";
+    out << "\n" << Cli::tr("=== HID LampArray interface ===") << "\n";
     LampArray lamp;
     if (!lamp.openFirstDevice(&error)) {
-        out << "未打开: " << error << "\n";
+        out << Cli::tr("Could not open: %1").arg(error) << "\n";
         return 0;
     }
-    out << "已打开: " << lamp.devicePath() << "\n";
+    out << Cli::tr("Opened: %1").arg(lamp.devicePath()) << "\n";
     if (!lamp.queryAttributes(&error)) {
-        out << "读取属性失败: " << error << "\n";
+        out << Cli::tr("Could not read attributes: %1").arg(error) << "\n";
         return 0;
     }
     const LampArray::Attributes &a = lamp.attributes();
-    out << "灯数          : " << a.lampCount << "\n"
-        << "外框 (µm)     : " << a.boundingBoxWidthUm << " x "
-                              << a.boundingBoxHeightUm << " x "
-                              << a.boundingBoxDepthUm << "\n"
-        << "类型          : " << LampArray::kindName(a.kind) << "\n"
-        << "最小刷新间隔  : " << a.minUpdateIntervalUs << " µs\n\n";
+    out << Cli::tr("Lamp count    : %1").arg(a.lampCount) << "\n"
+        << Cli::tr("Bounds (µm)   : %1 x %2 x %3").arg(a.boundingBoxWidthUm)
+               .arg(a.boundingBoxHeightUm).arg(a.boundingBoxDepthUm) << "\n"
+        << Cli::tr("Kind          : %1").arg(LampArray::kindName(a.kind)) << "\n"
+        << Cli::tr("Min. update interval: %1 µs").arg(a.minUpdateIntervalUs) << "\n\n";
 
     for (const LampArray::LampInfo &l : lamp.lamps()) {
-        out << QString::asprintf("  灯 %-4u  位置 (%8u, %8u, %8u) µm  用途 %-12s %s\n",
-                                 l.id, l.positionXUm, l.positionYUm, l.positionZUm,
-                                 qPrintable(LampArray::purposeNames(l.purposes)),
-                                 l.isProgrammable ? "可编程" : "");
+        out << Cli::tr("  Lamp %1  Position (%2, %3, %4) µm  Purpose %5 %6")
+                   .arg(l.id, -4).arg(l.positionXUm, 8).arg(l.positionYUm, 8)
+                   .arg(l.positionZUm, 8).arg(LampArray::purposeNames(l.purposes), -12)
+                   .arg(l.isProgrammable ? Cli::tr("Programmable") : QString())
+            << "\n";
     }
 
     return 0;
@@ -215,10 +222,10 @@ int runProfile(const QString &name, int waitSeconds)
 
     ZoneSetting zones[RgbFusion2::kZoneCount];
     if (!Config::loadProfile(name, zones)) {
-        out << "没有名为「" << name << "」的方案。可用方案:\n";
+        out << Cli::tr("No profile named “%1”. Available profiles:").arg(name) << "\n";
         const QStringList names = Config::profileNames();
         if (names.isEmpty())
-            out << "  (无)\n";
+            out << Cli::tr("  (None)") << "\n";
         for (const QString &n : names)
             out << "  " << n << "\n";
         return 2;
@@ -227,11 +234,11 @@ int runProfile(const QString &name, int waitSeconds)
     RgbFusion2 rgb;
     QString error;
     if (!openWithWait(&rgb, waitSeconds, &error)) {
-        out << "失败: " << error << "\n";
+        out << Cli::tr("Failed: %1").arg(error) << "\n";
         return 1;
     }
     if (!Config::apply(rgb, zones, &error)) {
-        out << "应用失败: " << error << "\n";
+        out << Cli::tr("Could not apply: %1").arg(error) << "\n";
         return 1;
     }
 
@@ -240,7 +247,7 @@ int runProfile(const QString &name, int waitSeconds)
     Config::save(zones);
     Config::setActiveProfile(name);
 
-    out << "已应用方案「" << name << "」\n";
+    out << Cli::tr("Applied profile “%1”").arg(name) << "\n";
     return 0;
 }
 
@@ -255,7 +262,7 @@ int runSet(const QStringList &args)
     int zone = -1, brightness = -1, minBright = 0;
 
     if (args.isEmpty() || !parseMode(args.first(), &mode)) {
-        out << "未知模式。可用: off static breathing flash dflash cycle\n";
+        out << Cli::tr("Unknown mode. Available modes: off static breathing flash dflash cycle") << "\n";
         return 2;
     }
 
@@ -264,7 +271,7 @@ int runSet(const QStringList &args)
         const QString v = (i + 1 < args.size()) ? args.at(i + 1) : QString();
         if (a == QLatin1String("--color") && !v.isEmpty()) {
             colour = QColor(v);
-            if (!colour.isValid()) { out << "颜色无效: " << v << "\n"; return 2; }
+            if (!colour.isValid()) { out << Cli::tr("Invalid color: %1").arg(v) << "\n"; return 2; }
             ++i;
         } else if (a == QLatin1String("--zone") && !v.isEmpty()) {
             zone = v.toInt(); ++i;
@@ -275,7 +282,7 @@ int runSet(const QStringList &args)
         } else if (a == QLatin1String("--speed") && !v.isEmpty()) {
             speed = static_cast<RgbFusion2::Speed>(qBound(0, v.toInt(), 5)); ++i;
         } else {
-            out << "未知参数: " << a << "\n";
+            out << Cli::tr("Unknown argument: %1").arg(a) << "\n";
             return 2;
         }
     }
@@ -286,7 +293,7 @@ int runSet(const QStringList &args)
     RgbFusion2 rgb;
     QString error;
     if (!rgb.openFirstDevice(&error) || !rgb.initialize(&error)) {
-        out << "失败: " << error << "\n";
+        out << Cli::tr("Failed: %1").arg(error) << "\n";
         return 1;
     }
 
@@ -294,12 +301,12 @@ int runSet(const QStringList &args)
         if (zone >= 0 && z != zone)
             continue;
         if (!rgb.setZone(z, mode, colour, brightness, speed, minBright, &error)) {
-            out << "区域 " << z << " 设置失败: " << error << "\n";
+            out << Cli::tr("Could not set zone %1: %2").arg(z).arg(error) << "\n";
             return 1;
         }
     }
     if (!rgb.apply(&error)) {
-        out << "提交失败: " << error << "\n";
+        out << Cli::tr("Could not commit changes: %1").arg(error) << "\n";
         return 1;
     }
 
@@ -321,11 +328,11 @@ int runSet(const QStringList &args)
     }
     Config::save(saved);
 
-    out << "已应用 " << RgbFusion2::modeName(mode);
+    out << Cli::tr("Applied %1").arg(RgbFusion2::modeName(mode));
     if (RgbFusion2::modeUsesColor(mode))
         out << " " << colour.name().toUpper();
-    out << "  亮度 " << brightness
-        << (zone < 0 ? QStringLiteral("  全部区域") : QStringLiteral("  区域 %1").arg(zone))
+    out << "  " << Cli::tr("Brightness %1").arg(brightness)
+        << "  " << (zone < 0 ? Cli::tr("All zones") : Cli::tr("Zone %1").arg(zone))
         << "\n";
     return 0;
 }
@@ -338,10 +345,12 @@ int runGui(int argc, char *argv[], const QString &screenshotPath = QString(),
     // The software renderer keeps `-platform offscreen` working on machines
     // with no GPU context available, which is the whole point of screenshot
     // mode.
-    if (!screenshotPath.isEmpty())
+    const bool takingScreenshot = !screenshotPath.isEmpty();
+    if (takingScreenshot)
         qputenv("QT_QUICK_BACKEND", "software");
 
     QGuiApplication app(argc, argv);
+    const ApplicationTranslations translations;
     app.setApplicationName(QStringLiteral("GigabyteRGBController"));
     app.setApplicationDisplayName(QStringLiteral("Gigabyte RGB Controller"));
     app.setOrganizationName(QStringLiteral("GigabyteRGBController"));
@@ -355,14 +364,17 @@ int runGui(int argc, char *argv[], const QString &screenshotPath = QString(),
     // Screenshot mode is a build-time aid and deliberately exempt: it must work
     // while a normal instance is up.
     if (screenshotPath.isEmpty() && handedOverToRunningInstance()) {
-        QTextStream(stdout) << "已有实例在运行，已请求其显示窗口。\n";
+        QTextStream(stdout) << Cli::tr("Another instance is running. Asked it to show its window.") << "\n";
         return 0;
     }
 
-    Controller controller;
-    controller.setSavesWindowState(screenshotPath.isEmpty());
+    Controller controller(takingScreenshot ? Controller::Startup::Screenshot
+                                           : Controller::Startup::Live);
 
+    UiPreferences preferences;
     QQmlApplicationEngine engine;
+    engine.rootContext()->setContextProperty(QStringLiteral("Preferences"), &preferences);
+    engine.rootContext()->setContextProperty(QStringLiteral("ScreenshotMode"), takingScreenshot);
     engine.rootContext()->setContextProperty(QStringLiteral("Ctl"), &controller);
 
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed,
@@ -375,7 +387,7 @@ int runGui(int argc, char *argv[], const QString &screenshotPath = QString(),
 
     auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
     if (!window) {
-        QTextStream(stdout) << "根对象不是窗口\n";
+        QTextStream(stdout) << Cli::tr("The root object is not a window.") << "\n";
         return 1;
     }
 
@@ -406,13 +418,12 @@ int runGui(int argc, char *argv[], const QString &screenshotPath = QString(),
     // grabWindow() on a window that has not settled yields a blank frame.
     // Tab strip lives in QML; screenshot mode reaches it through the root
     // object so the README's images can be regenerated rather than hand-taken.
-    if (screenshotPage > 0)
-        window->setProperty("currentPage", screenshotPage);
+    window->setProperty("currentPage", qBound(0, screenshotPage, 3));
 
     int result = 0;
     QTimer::singleShot(600, &app, [&]() {
         const bool ok = window->grabWindow().save(screenshotPath);
-        QTextStream(stdout) << (ok ? "已保存 " : "保存失败 ") << screenshotPath << "\n";
+        QTextStream(stdout) << (ok ? Cli::tr("Saved %1") : Cli::tr("Could not save %1")).arg(screenshotPath) << "\n";
         result = ok ? 0 : 1;
         QCoreApplication::quit();
     });
@@ -441,7 +452,9 @@ int main(int argc, char *argv[])
         } else if (opt == QLatin1String("--user")) {
             const QString path = configPathForUser(val);
             if (path.isEmpty()) {
-                QTextStream(stdout) << "没有这个用户: " << val << "\n";
+                QCoreApplication app(argc, argv);
+                const ApplicationTranslations translations;
+                QTextStream(stdout) << Cli::tr("No such user: %1").arg(val) << "\n";
                 return 2;
             }
             Config::setPath(path);
@@ -459,19 +472,22 @@ int main(int argc, char *argv[])
     if (!args.isEmpty()) {
         if (args.first() == QLatin1String("--probe")) {
             QCoreApplication app(argc, argv);
+            const ApplicationTranslations translations;
             return runProbe();
         }
         if (args.first() == QLatin1String("--set")) {
             QCoreApplication app(argc, argv);
+            const ApplicationTranslations translations;
             return runSet(args.mid(1));
         }
         if (args.first() == QLatin1String("--restore")) {
             QCoreApplication app(argc, argv);
+            const ApplicationTranslations translations;
             QTextStream out(stdout);
 
             ZoneSetting zones[RgbFusion2::kZoneCount];
             if (!Config::load(zones)) {
-                out << "没有已保存的配置 (" << Config::path() << ")\n";
+                out << Cli::tr("No saved configuration (%1)").arg(Config::path()) << "\n";
                 return 0;
             }
 
@@ -483,40 +499,42 @@ int main(int argc, char *argv[])
             if (Config::lampFallback()) {
                 LampArray lamp;
                 if (!lamp.openFirstDevice(&error)) {
-                    out << "失败: " << error << "\n";
+                    out << Cli::tr("Failed: %1").arg(error) << "\n";
                     return 1;
                 }
                 if (!Config::applyViaLamp(lamp, zones, &error)) {
-                    out << "恢复失败: " << error << "\n";
+                    out << Cli::tr("Restore failed: %1").arg(error) << "\n";
                     return 1;
                 }
-                out << "已从 " << Config::path() << " 恢复灯效 (LampArray 通道)\n";
+                out << Cli::tr("Restored lighting from %1 (via LampArray)").arg(Config::path()) << "\n";
                 return 0;
             }
 
             RgbFusion2 rgb;
             if (!openWithWait(&rgb, waitSeconds, &error)) {
-                out << "失败: " << error << "\n";
+                out << Cli::tr("Failed: %1").arg(error) << "\n";
                 return 1;
             }
             if (!Config::apply(rgb, zones, &error)) {
-                out << "恢复失败: " << error << "\n";
+                out << Cli::tr("Restore failed: %1").arg(error) << "\n";
                 return 1;
             }
-            out << "已从 " << Config::path() << " 恢复灯效\n";
+            out << Cli::tr("Restored lighting from %1").arg(Config::path()) << "\n";
             return 0;
         }
         if (args.first() == QLatin1String("--profile") && args.size() >= 2) {
             QCoreApplication app(argc, argv);
+            const ApplicationTranslations translations;
             return runProfile(args.at(1), waitSeconds);
         }
         if (args.first() == QLatin1String("--list-profiles")) {
             QCoreApplication app(argc, argv);
+            const ApplicationTranslations translations;
             QTextStream out(stdout);
             const QStringList names = Config::profileNames();
             const QString active = Config::activeProfile();
             if (names.isEmpty())
-                out << "(" << Config::path() << " 里没有保存的方案)\n";
+                out << Cli::tr("(No profiles saved in %1)").arg(Config::path()) << "\n";
             for (const QString &n : names)
                 out << (n == active ? "* " : "  ") << n << "\n";
             return 0;
@@ -535,28 +553,29 @@ int main(int argc, char *argv[])
             return 0;
         }
         if (args.first() == QLatin1String("--help") || args.first() == QLatin1String("-h")) {
+            QCoreApplication app(argc, argv);
+            const ApplicationTranslations translations;
             QTextStream(stdout)
-                << "用法: GigabyteRGBController [选项]\n"
-                << "  (无参数)                  启动图形界面\n"
-                << "  --probe                   无界面自检：枚举接口并读取控制器信息\n"
-                << "  --set <模式> [参数...]    无界面设置灯效\n"
-                << "  --restore                 恢复上次保存的灯效\n"
-                << "  --profile <名字>          无界面套用某个方案\n"
-                << "  --list-profiles           列出已保存的方案（* 为当前）\n"
-                << "  --screenshot <文件> [页]  渲染一帧界面到 PNG 后退出（页 0/1/2）\n"
-                << "  --version                 显示版本号\n"
-                << "\n全局选项:\n"
-                << "  --config <文件>      指定配置文件（默认 "
-                << Config::path() << "）\n"
-                << "  --user <用户名>      改用该用户的配置文件（root 下恢复他人配置用）\n"
-                << "  --wait <秒>          控制器尚未枚举时最多等待多久（默认 0）\n"
-                << "\n模式: off static breathing flash dflash cycle\n"
-                << "参数:\n"
-                << "  --color #RRGGBB      颜色（默认 #FF0000）\n"
-                << "  --zone N             区域 0-7（默认全部）\n"
-                << "  --brightness N       亮度 0-100（默认为该模式上限）\n"
-                << "  --min-brightness N   渐变下限亮度（默认 0）\n"
-                << "  --speed N            速度 0-5（默认 2）\n";
+                << Cli::tr("Usage: GigabyteRGBController [options]") << "\n"
+                << Cli::tr("  (no arguments)           Open the graphical interface") << "\n"
+                << Cli::tr("  --probe                   List interfaces and read controller information") << "\n"
+                << Cli::tr("  --set <MODE> [OPTIONS]    Set lighting from the command line") << "\n"
+                << Cli::tr("  --restore                 Restore the last saved lighting settings") << "\n"
+                << Cli::tr("  --profile <NAME>          Apply a saved profile") << "\n"
+                << Cli::tr("  --list-profiles           List saved profiles (* marks the active profile)") << "\n"
+                << Cli::tr("  --screenshot <FILE> [PAGE]  Capture a PNG and exit (pages 0/1/2/3)") << "\n"
+                << Cli::tr("  --version                 Show the version") << "\n"
+                << Cli::tr("\nGlobal options:") << "\n"
+                << Cli::tr("  --config <FILE>      Use a configuration file (default: %1)").arg(Config::path()) << "\n"
+                << Cli::tr("  --user <USER>        Use another user's configuration for root restore") << "\n"
+                << Cli::tr("  --wait <SECONDS>     Wait for the controller to appear (default: 0)") << "\n"
+                << Cli::tr("\nModes: off static breathing flash dflash cycle") << "\n"
+                << Cli::tr("Options:") << "\n"
+                << Cli::tr("  --color #RRGGBB      Color (default: #FF0000)") << "\n"
+                << Cli::tr("  --zone N             Zone 0–7 (default: all zones)") << "\n"
+                << Cli::tr("  --brightness N       Brightness 0–100 (default: mode maximum)") << "\n"
+                << Cli::tr("  --min-brightness N   Minimum fade brightness (default: 0)") << "\n"
+                << Cli::tr("  --speed N            Speed 0–5 (default: 2)") << "\n";
             return 0;
         }
     }

@@ -1,5 +1,6 @@
 #include "HidRawDevice.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QThread>
@@ -101,16 +102,12 @@ bool HidRawDevice::open(const QString &path, QString *error)
     if (fd < 0) {
         const int err = errno;
         if (error) {
-            *error = QStringLiteral("打开 %1 失败: %2").arg(path, errnoText());
+            *error = QCoreApplication::translate("HidRawDevice", "Could not open %1: %2").arg(path, errnoText());
             // By far the most common first-run failure: the node exists and was
             // matched correctly, the user just has no access to it. Saying so
             // beats leaving them to work out what "Permission denied" wants.
             if (err == EACCES || err == EPERM) {
-                *error += QStringLiteral(
-                    "。需要安装 udev 规则：sudo cp udev/99-rgbfusion2.rules "
-                    "/etc/udev/rules.d/ && sudo udevadm control --reload-rules "
-                    "&& sudo udevadm trigger --subsystem-match=hidraw"
-                    "（装好后重新插拔或重启一次）");
+                *error += QCoreApplication::translate("HidRawDevice", ". Install the udev rule: sudo cp udev/99-rgbfusion2.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=hidraw (then reconnect the device or reboot)");
             }
         }
         return false;
@@ -147,7 +144,7 @@ bool HidRawDevice::sendFeatureReport(const QByteArray &data, QString *error)
 {
     if (m_fd < 0) {
         if (error)
-            *error = QStringLiteral("设备未打开");
+            *error = QCoreApplication::translate("HidRawDevice", "Device is not open");
         return false;
     }
 
@@ -156,7 +153,7 @@ bool HidRawDevice::sendFeatureReport(const QByteArray &data, QString *error)
     if (::ioctl(m_fd, HIDIOCSFEATURE(data.size()), data.constData()) < 0) {
         m_lastErrno = errno;
         if (error)
-            *error = QStringLiteral("HIDIOCSFEATURE 失败: %1").arg(errnoText());
+            *error = QCoreApplication::translate("HidRawDevice", "HIDIOCSFEATURE failed: %1").arg(errnoText());
         return false;
     }
     m_lastErrno = 0;
@@ -167,7 +164,7 @@ bool HidRawDevice::getFeatureReport(uint8_t reportId, int length, QByteArray *ou
 {
     if (m_fd < 0) {
         if (error)
-            *error = QStringLiteral("设备未打开");
+            *error = QCoreApplication::translate("HidRawDevice", "Device is not open");
         return false;
     }
 
@@ -180,7 +177,7 @@ bool HidRawDevice::getFeatureReport(uint8_t reportId, int length, QByteArray *ou
     if (n < 0) {
         m_lastErrno = errno;
         if (error)
-            *error = QStringLiteral("HIDIOCGFEATURE 失败: %1").arg(errnoText());
+            *error = QCoreApplication::translate("HidRawDevice", "HIDIOCGFEATURE failed: %1").arg(errnoText());
         return false;
     }
     m_lastErrno = 0;

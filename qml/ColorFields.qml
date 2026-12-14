@@ -9,7 +9,7 @@ import QtQuick.Layouts
 RowLayout {
     id: root
 
-    property color selected: "#ff0000"
+    property color selected: "red"
     signal picked(color c)
 
     spacing: 8
@@ -27,7 +27,7 @@ RowLayout {
         radius: Theme.radiusSmall
         color: root.selected
         border.width: 1
-        border.color: Qt.rgba(0, 0, 0, 0.4)
+        border.color: Theme.inputBorder
     }
 
     component Field: RowLayout {

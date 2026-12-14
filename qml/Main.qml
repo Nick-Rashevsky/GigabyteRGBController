@@ -15,19 +15,18 @@ ApplicationWindow {
     property alias currentPage: pages.currentIndex
 
     width: 1100
-    // Tall enough that the effect panel shows its whole colour column - wheel,
-    // fields, both swatch rows and the hint under them - without scrolling.
-    // Measured against the tallest effect page; 880 clipped the custom swatches.
+    // The effect settings scroll when the window is shorter than the picker.
     height: 940
     minimumWidth: 900
     minimumHeight: 700
     visible: true
-    title: "Gigabyte RGB Controller — 主板灯光控制"
+    title: qsTr("Gigabyte RGB Controller — Motherboard lighting")
 
     // The whole frame is ours: system decorations would put a light, rounded,
     // desktop-themed bar on top of a flat dark app. TitleBar and
     // WindowResizeBorder below replace what the compositor stops drawing.
     flags: Qt.Window | Qt.FramelessWindowHint
+           | (ScreenshotMode ? (Qt.WindowTransparentForInput | Qt.WindowDoesNotAcceptFocus) : 0)
 
     // The window background is painted by `background` instead, so that the
     // corners can be rounded - anything the rounded rectangle does not cover
@@ -73,6 +72,22 @@ ApplicationWindow {
 
     onClosing: Ctl.saveWindow(normalGeometry, visibility === Window.Maximized)
 
+    Binding {
+        target: Theme
+        property: "macchiato"
+        value: Preferences.theme === "macchiato"
+    }
+
+    palette.window: Theme.background
+    palette.windowText: Theme.text
+    palette.base: Theme.sunken
+    palette.text: Theme.text
+    palette.button: Theme.cardAlt
+    palette.buttonText: Theme.text
+    palette.highlight: Theme.accent
+    palette.highlightedText: Theme.accentForeground
+    palette.link: Theme.link
+
     background: Rectangle {
         color: Theme.background
         // A maximised window is flush with the screen edges; rounding it there
@@ -99,6 +114,8 @@ ApplicationWindow {
 
         // ---- device bar ----------------------------------------------------
         Rectangle {
+            // Diagnostics expand downward over the tab strip.
+            z: 1
             Layout.fillWidth: true
             Layout.preferredHeight: 64
             color: Theme.card
@@ -164,7 +181,8 @@ ApplicationWindow {
                     spacing: 8
 
                     Text {
-                        text: "自动应用"
+                        id: autoApplyLabel
+                        text: qsTr("Auto-apply")
                         color: Theme.textDim
                         font.pixelSize: Theme.fontSmall
                     }
@@ -172,6 +190,7 @@ ApplicationWindow {
                     // Auto-apply pushes each change to the controller as it is
                     // made; the explicit button stays for when it is switched off.
                     ToggleSwitch {
+                        Accessible.name: autoApplyLabel.text
                         checked: Ctl.autoApply
                         onToggled: (v) => Ctl.autoApply = v
                     }
@@ -180,29 +199,26 @@ ApplicationWindow {
 
                     Text {
                         id: fallbackLabel
-                        text: "LampArray 驱动"
-                        color: Ctl.lampFallback ? Theme.accent : Theme.textDim
+                        text: qsTr("LampArray fallback")
+                        color: Ctl.lampFallback ? Theme.warning : Theme.textDim
                         font.pixelSize: Theme.fontSmall
 
                         HoverHandler { id: fallbackHover }
                         ToolTipBubble {
                             below: true
                             show: fallbackHover.hovered
-                            text: "应急后备：万一硬件效果报文全被确认却不执行、灯光纹丝不动，" +
-                                  "打开它改走标准 LampArray 接口，那是另一个接口、另一个设备节点。\n" +
-                                  "已知会造成那种症状的 0x47 保持设置，现在连接时就会关掉，" +
-                                  "所以正常情况下用不到这个开关。\n" +
-                                  "代价：整块板子只能显示一种颜色，板载动态效果不可用。"
+                            text: qsTr("Use the standard LampArray interface if the controller acknowledges RGB Fusion commands but the lighting stays unchanged. LampArray uses a separate device node.\nThe application disables the 0x47 keep-setting option on connection, which normally resolves this symptom.\nLampArray uses one color for the whole board and disables onboard animations.")
                         }
                     }
 
                     ToggleSwitch {
+                        Accessible.name: fallbackLabel.text
                         checked: Ctl.lampFallback
                         onToggled: (v) => Ctl.lampFallback = v
                     }
 
                     PillButton {
-                        text: "重新扫描"
+                        text: qsTr("Rescan")
                         onClicked: Ctl.rescan()
                     }
                 }
@@ -221,7 +237,7 @@ ApplicationWindow {
                 spacing: 4
 
                 Repeater {
-                    model: ["硬件效果", "标准接口 (LampArray)", "协议日志"]
+                    model: [qsTr("Hardware effects"), qsTr("Standard interface (LampArray)"), qsTr("Protocol log"), qsTr("Settings")]
 
                     Item {
                         required property int index
@@ -282,9 +298,9 @@ ApplicationWindow {
                         visible: Ctl.lampFallback
                         implicitHeight: fallbackNote.implicitHeight + 20
                         radius: Theme.radiusSmall
-                        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12)
+                        color: Theme.infoSoft
                         border.width: 1
-                        border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
+                        border.color: Theme.infoBorder
 
                         Text {
                             id: fallbackNote
@@ -293,10 +309,7 @@ ApplicationWindow {
                             wrapMode: Text.WordWrap
                             font.pixelSize: Theme.fontSmall
                             color: Theme.text
-                            text: "正在走 LampArray 通道 —— 板子只暴露一颗逻辑灯，" +
-                                  "所以八个区会合并成一种颜色（取第一个有灯的已保存区域），" +
-                                  "呼吸／闪烁／循环这些板载效果不可用。" +
-                                  "这是应急后备，硬件效果正常时请关掉这个开关。"
+                            text: qsTr("LampArray is active. The board exposes one logical lamp, so all eight zones use the color of the first saved lit zone. Onboard effects such as Breathing, Flash and Color Cycle are unavailable. Turn off LampArray fallback when hardware effects work.")
                         }
                     }
 
@@ -347,12 +360,14 @@ ApplicationWindow {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 contentWidth: availableWidth
+                                contentHeight: effectSettings.implicitHeight + 2 * Theme.pad
                                 clip: true
 
                                 EffectSettings {
+                                    id: effectSettings
                                     width: parent.width - 2 * (Theme.pad + 8)
                                     x: Theme.pad + 8
-                                    y: Theme.pad + 6
+                                    y: Theme.pad
                                     effect: {
                                         const list = Ctl.effects;
                                         for (let i = 0; i < list.length; ++i) {
@@ -375,14 +390,14 @@ ApplicationWindow {
                         // controller, and lights up again on the next change - so
                         // its state answers "is there anything left to send?".
                         PillButton {
-                            text: Ctl.pending ? "应用到" + Ctl.selectionLabel : "已应用"
+                            text: Ctl.pending ? qsTr("Apply to %1").arg(Ctl.selectionLabel) : qsTr("Applied")
                             primary: true
                             enabled: Ctl.connected && Ctl.pending
                             onClicked: Ctl.apply()
                         }
 
                         PillButton {
-                            text: "全部关闭"
+                            text: qsTr("Turn all off")
                             enabled: Ctl.connected
                             onClicked: Ctl.allOff()
                         }
@@ -428,7 +443,7 @@ ApplicationWindow {
 
                             Text {
                                 Layout.alignment: Qt.AlignVCenter
-                                text: "HID Feature 报文"
+                                text: qsTr("HID Feature reports")
                                 color: Theme.textDim
                                 font.pixelSize: Theme.fontSmall
                             }
@@ -463,7 +478,7 @@ ApplicationWindow {
                                     anchors.leftMargin: 8
                                     verticalAlignment: Text.AlignVCenter
                                     visible: filterField.text === ""
-                                    text: "过滤关键字"
+                                    text: qsTr("Filter by keyword")
                                     color: Theme.textFaint
                                     font.pixelSize: Theme.fontSmall
                                 }
@@ -474,7 +489,7 @@ ApplicationWindow {
                                 property bool on: false
 
                                 Layout.alignment: Qt.AlignVCenter
-                                text: "只看错误"
+                                text: qsTr("Errors only")
                                 primary: on
                                 onClicked: { on = !on; logModel.rebuild(); }
                             }
@@ -483,25 +498,25 @@ ApplicationWindow {
 
                             Text {
                                 Layout.alignment: Qt.AlignVCenter
-                                text: logModel.count + " 行"
+                                text: qsTr("%n line(s)", "", logModel.count)
                                 color: Theme.textFaint
                                 font.pixelSize: 11
                             }
 
                             PillButton {
                                 Layout.alignment: Qt.AlignVCenter
-                                text: "复制"
+                                text: qsTr("Copy")
                                 onClicked: Ctl.copyLogToClipboard(errorsOnlyButton.on,
                                                                   filterField.text)
                             }
                             PillButton {
                                 Layout.alignment: Qt.AlignVCenter
-                                text: "导出…"
+                                text: qsTr("Export…")
                                 onClicked: logSaveDialog.open()
                             }
                             PillButton {
                                 Layout.alignment: Qt.AlignVCenter
-                                text: "清空"
+                                text: qsTr("Clear")
                                 onClicked: { Ctl.clearLog(); logModel.rebuild(); }
                             }
                         }
@@ -545,6 +560,7 @@ ApplicationWindow {
                         }
                     }
                 }
+                SettingsPage {}
             }
         }
     }
@@ -572,6 +588,10 @@ ApplicationWindow {
     Shortcut {
         sequence: "Ctrl+3"
         onActivated: pages.currentIndex = 2
+    }
+    Shortcut {
+        sequence: "Ctrl+4"
+        onActivated: pages.currentIndex = 3
     }
     Shortcut {
         sequence: "Ctrl+R"
@@ -623,9 +643,9 @@ ApplicationWindow {
     // the desktop's own dialog beats anything drawn in here.
     FileDialog {
         id: logSaveDialog
-        title: "导出协议日志"
+        title: qsTr("Export protocol log")
         fileMode: FileDialog.SaveFile
-        nameFilters: ["文本文件 (*.txt)", "所有文件 (*)"]
+        nameFilters: [qsTr("Text files (*.txt)"), qsTr("All files (*)")]
         currentFile: "file://" + StandardPaths.writableLocation(StandardPaths.DocumentsLocation)
                      + "/GigabyteRGBController-log.txt"
         onAccepted: Ctl.exportLog(selectedFile, errorsOnlyButton.on, filterField.text)
@@ -636,8 +656,8 @@ ApplicationWindow {
         id: renameDialog
         property int zone: 0
 
-        title: "重命名区域 " + (zone + 1)
-        subtitle: "留空可恢复默认名称。"
+        title: qsTr("Rename zone %1").arg(zone + 1)
+        subtitle: qsTr("Leave blank to restore the default name.")
 
         function open(z) {
             zone = z;
@@ -680,11 +700,11 @@ ApplicationWindow {
             anchors.right: parent.right
 
             PillButton {
-                text: "取消"
+                text: qsTr("Cancel")
                 onClicked: renameDialog.show = false
             }
             PillButton {
-                text: "确定"
+                text: qsTr("OK")
                 primary: true
                 onClicked: renameDialog.accept()
             }
@@ -695,8 +715,8 @@ ApplicationWindow {
     ModalCard {
         id: saveProfileDialog
 
-        title: "另存为方案"
-        subtitle: "把当前八个区域的设置存成一个可随时切回的方案。用已有的名字保存会覆盖它。"
+        title: qsTr("Save as profile")
+        subtitle: qsTr("Save the settings for all eight zones as a profile. Using an existing name overwrites that profile.")
 
         function open() {
             profileField.text = "";
@@ -740,11 +760,11 @@ ApplicationWindow {
             anchors.right: parent.right
 
             PillButton {
-                text: "取消"
+                text: qsTr("Cancel")
                 onClicked: saveProfileDialog.show = false
             }
             PillButton {
-                text: "保存"
+                text: qsTr("Save")
                 primary: true
                 enabled: profileField.text.trim() !== ""
                 onClicked: saveProfileDialog.accept()
@@ -757,8 +777,8 @@ ApplicationWindow {
         id: deleteProfileDialog
         property string name: ""
 
-        title: "删除方案「" + name + "」？"
-        subtitle: "只删掉这份保存的快照，当前灯效不受影响。"
+        title: qsTr("Delete profile “%1”?").arg(name)
+        subtitle: qsTr("Deleting the saved profile leaves the current lighting in place.")
 
         function open(n) {
             name = n;
@@ -772,11 +792,11 @@ ApplicationWindow {
             anchors.right: parent.right
 
             PillButton {
-                text: "取消"
+                text: qsTr("Cancel")
                 onClicked: deleteProfileDialog.show = false
             }
             PillButton {
-                text: "删除"
+                text: qsTr("Delete")
                 danger: true
                 onClicked: {
                     Ctl.deleteProfile(deleteProfileDialog.name);
@@ -801,11 +821,11 @@ ApplicationWindow {
         show: confirming || Ctl.detecting
 
         title: Ctl.detecting
-               ? "探测中 (" + (Ctl.detectZone + 1) + "/8)"
-               : "探测有灯区域"
+               ? qsTr("Detecting (%1/8)").arg(Ctl.detectZone + 1)
+               : qsTr("Detect lit zones")
         subtitle: Ctl.detecting
-                  ? "区域 " + (Ctl.detectZone + 1) + " 现在应当亮起白色。主板上有灯亮起吗？"
-                  : "将依次把每个区域单独点亮为白色，其余熄灭。过程会覆盖当前灯效，结束后自动恢复。"
+                  ? qsTr("Zone %1 should now light up white. Did any LEDs light up on the board?").arg(Ctl.detectZone + 1)
+                  : qsTr("Each zone lights up white in turn while the others go dark. Your lighting settings are restored when detection finishes.")
 
         function open() { confirming = true; }
 
@@ -822,7 +842,7 @@ ApplicationWindow {
             anchors.right: parent.right
 
             PillButton {
-                text: Ctl.detecting ? "停止" : "取消"
+                text: Ctl.detecting ? qsTr("Stop") : qsTr("Cancel")
                 onClicked: {
                     detectDialog.confirming = false;
                     if (Ctl.detecting)
@@ -831,11 +851,11 @@ ApplicationWindow {
             }
             PillButton {
                 visible: Ctl.detecting
-                text: "没有"
+                text: qsTr("No")
                 onClicked: Ctl.answerDetection(false)
             }
             PillButton {
-                text: Ctl.detecting ? "有灯" : "开始"
+                text: Ctl.detecting ? qsTr("Lit") : qsTr("Start")
                 primary: true
                 onClicked: {
                     if (Ctl.detecting) {

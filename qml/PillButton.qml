@@ -8,7 +8,6 @@ Item {
 
     property string text
     property bool   primary: false
-    property bool   enabled: true
     property bool   danger:  false
 
     signal clicked()
@@ -41,7 +40,7 @@ Item {
         Behavior on border.color { ColorAnimation { duration: Theme.anim } }
 
         scale: tap.pressed ? 0.97 : 1
-        Behavior on scale { NumberAnimation { duration: 90 } }
+        Behavior on scale { NumberAnimation { duration: Theme.anim } }
 
         Text {
             id: label
@@ -50,7 +49,7 @@ Item {
             font.pixelSize: Theme.fontSmall
             font.bold: root.primary
             color: root.primary && root.enabled
-                       ? "#ffffff"
+                       ? Theme.accentForeground
                        : (root.danger ? Theme.danger
                                       : (root.enabled ? Theme.text : Theme.textDim))
         }

@@ -11,7 +11,7 @@ ColumnLayout {
 
     Text {
         Layout.alignment: Qt.AlignHCenter
-        text: "选择灯效"
+        text: qsTr("Lighting effects")
         color: Theme.textDim
         font.pixelSize: Theme.fontSmall
     }

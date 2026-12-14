@@ -19,15 +19,17 @@ RowLayout {
     // different lines - by two pixels, which is exactly enough to look wrong.
     Text {
         Layout.alignment: Qt.AlignBaseline
-        text: "方案"
+        text: qsTr("Profiles")
         color: Theme.textDim
         font.pixelSize: Theme.fontSmall
     }
 
     Text {
         Layout.alignment: Qt.AlignBaseline
+        Layout.fillWidth: true
+        wrapMode: Text.WordWrap
         visible: Ctl.profiles.length === 0
-        text: "尚未保存任何方案 — 调好灯效后点「另存为」存一份"
+        text: qsTr("No saved profiles. Use Save As to keep your current lighting settings.")
         color: Theme.textFaint
         font.pixelSize: Theme.fontSmall
     }
@@ -61,7 +63,7 @@ RowLayout {
                     anchors.centerIn: parent
                     text: chip.modelData
                     font.pixelSize: Theme.fontSmall
-                    color: chip.isActive ? Theme.accent : Theme.text
+                    color: chip.isActive ? Theme.accentText : Theme.text
                 }
             }
 
@@ -84,8 +86,8 @@ RowLayout {
 
             ToolTipBubble {
                 show: chipHover.hovered
-                text: (chip.isActive ? "当前方案" : "点击切换到此方案")
-                      + "  ·  右键删除"
+                text: (chip.isActive ? qsTr("Active profile") : qsTr("Click to load this profile"))
+                      + qsTr("  ·  Right-click to delete")
             }
         }
     }
@@ -97,7 +99,7 @@ RowLayout {
         Layout.alignment: Qt.AlignBaseline
         Layout.leftMargin: 2
         visible: Ctl.profiles.length > 0
-        text: "点击载入 · 右键删除"
+        text: qsTr("Click to load · Right-click to delete")
         color: Theme.textFaint
         font.pixelSize: 11
     }
@@ -106,14 +108,14 @@ RowLayout {
 
     PillButton {
         Layout.alignment: Qt.AlignVCenter
-        text: "保存"
+        text: qsTr("Save")
         enabled: Ctl.activeProfile !== ""
         onClicked: Ctl.updateActiveProfile()
     }
 
     PillButton {
         Layout.alignment: Qt.AlignVCenter
-        text: "另存为"
+        text: qsTr("Save As")
         onClicked: root.saveAsRequested()
     }
 }

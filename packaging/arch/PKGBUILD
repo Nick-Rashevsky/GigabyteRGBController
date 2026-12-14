@@ -1,0 +1,40 @@
+# Source revision: fee2d8c711e2ad1ba5a6ea8faeb99d4fdd62f6f1
+pkgname=gigabytergbcontroller
+pkgver=0.1.0
+pkgrel=2
+pkgdesc='Gigabyte motherboard RGB lighting control with Qt Quick and localization'
+arch=('x86_64')
+url='https://github.com/Nick-Rashevsky/GigabyteRGBController'
+license=('GPL-3.0-or-later')
+depends=('glibc' 'gcc-libs' 'qt6-base>=6.12' 'qt6-declarative>=6.12' 'qt6-wayland>=6.12')
+makedepends=('cmake' 'ninja' 'qt6-tools')
+optdepends=('qt6-translations: translations for standard Qt dialogs and controls'
+            'noto-fonts-cjk: Simplified Chinese font coverage')
+source=("GigabyteRGBController-${pkgver}-fee2d8c.tar.gz")
+sha256sums=('cd03896218026c7f8436fcae005ff4172f757073958f5ac7563b8b987a519c7a')
+
+build() {
+    cmake -S "GigabyteRGBController-$pkgver" -B build -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+        -DBUILD_TESTING=ON
+    cmake --build build
+}
+
+check() {
+    QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install build
+
+    # Load the upstream uaccess rule before systemd's 73-seat-late.rules.
+    mv "$pkgdir/usr/lib/udev/rules.d/"{99,70}-rgbfusion2.rules
+
+    # Point the stock units to the package-managed executable.
+    sed -i 's|/usr/local/bin/GigabyteRGBController|/usr/bin/GigabyteRGBController|g' \
+        "$pkgdir/usr/lib/systemd/user/GigabyteRGBController-restore.service" \
+        "$pkgdir/usr/lib/systemd/system/GigabyteRGBController-resume@.service"
+
+    cd "GigabyteRGBController-$pkgver"
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

@@ -35,3 +35,8 @@ dist/
 *.a
 *~
 .DS_Store
+
+# Local configuration and build artifacts
+.mcp.json
+/build/
+*.pkg.tar.zst

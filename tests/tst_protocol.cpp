@@ -177,11 +177,23 @@ private slots:
 
     void brightnessIsClampedToPerModeCeiling()
     {
-        // Static tops out at 90, flash at 100 - sending more is rejected by
-        // the controller, so the builder must clamp.
-        const QByteArray stat = RgbFusion2::buildZoneReport(
-            0, RgbFusion2::Mode::Static, Qt::red, 100, RgbFusion2::Speed::Normal, 0);
-        QCOMPARE(quint8(stat.at(12)), quint8(90));
+        using Mode = RgbFusion2::Mode;
+        using Speed = RgbFusion2::Speed;
+
+        QCOMPARE(RgbFusion2::maxBrightness(Mode::Static), 100);
+        QCOMPARE(RgbFusion2::maxBrightness(Mode::Breathing), 90);
+
+        QByteArray expected = RgbFusion2::buildZoneReport(0, Mode::Static, Qt::red, 90,
+                                                         Speed::Normal, 0);
+        expected[12] = char(100);
+        QCOMPARE(RgbFusion2::buildZoneReport(0, Mode::Static, Qt::red, 100, Speed::Normal, 0),
+                 expected);
+        QCOMPARE(RgbFusion2::buildZoneReport(0, Mode::Static, Qt::red, 101, Speed::Normal, 0),
+                 expected);
+
+        const QByteArray breathing = RgbFusion2::buildZoneReport(
+            0, Mode::Breathing, Qt::red, 100, Speed::Normal, 0);
+        QCOMPARE(quint8(breathing.at(12)), quint8(90));
 
         const QByteArray flash = RgbFusion2::buildZoneReport(
             0, RgbFusion2::Mode::Flash, Qt::red, 100, RgbFusion2::Speed::Normal, 0);
@@ -421,21 +433,21 @@ private slots:
     {
         // 7 is Chassis, which is what a motherboard reports. Getting this
         // table wrong is easy and silently mislabels the device.
-        QCOMPARE(LampArray::kindName(7), QStringLiteral("机箱"));
-        QCOMPARE(LampArray::kindName(1), QStringLiteral("键盘"));
-        QCOMPARE(LampArray::kindName(13), QStringLiteral("音箱"));
+        QCOMPARE(LampArray::kindName(7), QStringLiteral("Chassis"));
+        QCOMPARE(LampArray::kindName(1), QStringLiteral("Keyboard"));
+        QCOMPARE(LampArray::kindName(13), QStringLiteral("Speaker"));
     }
 
     void lampArrayPurposeBits()
     {
         // Bit 1 (value 2) is Accent, not Status - Status is bit 3.
-        QCOMPARE(LampArray::purposeNames(0x02), QStringLiteral("氛围点缀"));
-        QCOMPARE(LampArray::purposeNames(0x08), QStringLiteral("状态指示"));
+        QCOMPARE(LampArray::purposeNames(0x02), QStringLiteral("Accent"));
+        QCOMPARE(LampArray::purposeNames(0x08), QStringLiteral("Status"));
         QCOMPARE(LampArray::purposeNames(0x01 | 0x10),
-                 QStringLiteral("控制/照明"));
+                 QStringLiteral("Control/Illumination"));
         QCOMPARE(LampArray::purposeNames(0), QStringLiteral("-"));
     }
 };
 
-QTEST_MAIN(ProtocolTest)
+QTEST_GUILESS_MAIN(ProtocolTest)
 #include "tst_protocol.moc"

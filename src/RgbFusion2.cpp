@@ -66,7 +66,7 @@ const ModeSpec &specFor(RgbFusion2::Mode mode)
     // static effect at zero brightness. Flash and DoubleFlash likewise share
     // 0x03 and differ only in the flash-count byte.
     static const ModeSpec kOff         {0x01, false, 0, 0,   0, false, nullptr};
-    static const ModeSpec kStatic      {0x01, false, 0, 0,  90, true,  nullptr};
+    static const ModeSpec kStatic      {0x01, false, 0, 0, 100, true,  nullptr};
     static const ModeSpec kBreathing   {0x02, true,  0, 0,  90, true,  kPulseSpeeds};
     static const ModeSpec kFlash       {0x03, true,  1, 0, 100, true,  kFlashSpeeds};
     static const ModeSpec kDoubleFlash {0x03, true,  2, 0, 100, true,  kDoubleFlashSpeeds};
@@ -244,12 +244,12 @@ bool RgbFusion2::parseStripInfo(const QByteArray &resp, int header, StripInfo *o
 QString RgbFusion2::modeName(Mode mode)
 {
     switch (mode) {
-    case Mode::Off:         return QStringLiteral("关闭");
-    case Mode::Static:      return QStringLiteral("静态");
-    case Mode::Breathing:   return QStringLiteral("呼吸");
-    case Mode::Flash:       return QStringLiteral("闪烁");
-    case Mode::DoubleFlash: return QStringLiteral("双闪");
-    case Mode::ColorCycle:  return QStringLiteral("色彩循环");
+    case Mode::Off:         return tr("Off");
+    case Mode::Static:      return tr("Static");
+    case Mode::Breathing:   return tr("Breathing");
+    case Mode::Flash:       return tr("Flash");
+    case Mode::DoubleFlash: return tr("Double Flash");
+    case Mode::ColorCycle:  return tr("Color Cycle");
     }
     return QString();
 }
@@ -257,12 +257,12 @@ QString RgbFusion2::modeName(Mode mode)
 QString RgbFusion2::speedName(Speed speed)
 {
     switch (speed) {
-    case Speed::Slowest:   return QStringLiteral("最慢");
-    case Speed::Slower:    return QStringLiteral("较慢");
-    case Speed::Normal:    return QStringLiteral("正常");
-    case Speed::Faster:    return QStringLiteral("较快");
-    case Speed::Fastest:   return QStringLiteral("最快");
-    case Speed::Ludicrous: return QStringLiteral("极速");
+    case Speed::Slowest:   return tr("Slowest");
+    case Speed::Slower:    return tr("Slower");
+    case Speed::Normal:    return tr("Normal");
+    case Speed::Faster:    return tr("Faster");
+    case Speed::Fastest:   return tr("Fastest");
+    case Speed::Ludicrous: return tr("Maximum");
     }
     return QString();
 }
@@ -381,10 +381,9 @@ bool RgbFusion2::openFirstDevice(QString *error)
 
     if (error) {
         if (seen.isEmpty()) {
-            *error = QStringLiteral(
-                "未找到 ITE (048d) RGB 控制器。请确认主板带 RGB Fusion 2.0 控制芯片。");
+            *error = tr("ITE (048d) RGB controller not found. Check that the motherboard has an RGB Fusion 2.0 controller.");
         } else {
-            *error = QStringLiteral("找到 ITE 设备 %1，但其中没有 0xFF89/0xCC 灯光接口。")
+            *error = tr("Found ITE device(s) %1 without a 0xFF89/0xCC lighting interface.")
                          .arg(seen.join(QStringLiteral(", ")));
         }
     }
@@ -420,7 +419,7 @@ bool RgbFusion2::initialize(QString *error)
     if (!m_dev.getFeatureReport(kReportId, m_reportLen, &resp, error))
         return false;
 
-    emit traffic(false, QStringLiteral("INFO 应答"), resp);
+    emit traffic(false, tr("INFO reply"), resp);
 
     m_info = parseInfoReport(resp);
 
@@ -447,14 +446,14 @@ bool RgbFusion2::setZone(int zone, Mode mode, const QColor &color, int brightnes
 {
     if (zone < 0 || zone >= kZoneCount) {
         if (error)
-            *error = QStringLiteral("区域索引越界: %1").arg(zone);
+            *error = tr("Zone index out of range: %1").arg(zone);
         return false;
     }
 
     const QByteArray buf =
         buildZoneReport(zone, mode, color, brightness, speed, minBrightness);
 
-    const QString label = QStringLiteral("SET 区域%1 %2").arg(zone + 1).arg(modeName(mode));
+    const QString label = tr("SET zone %1 %2").arg(zone + 1).arg(modeName(mode));
     return sendReport(buf, label, error);
 }
 
@@ -462,7 +461,7 @@ bool RgbFusion2::scanStripHeader(int header, StripInfo *out, bool rescan, QStrin
 {
     if (header < 0 || header >= kStripHeaderCount) {
         if (error)
-            *error = QStringLiteral("灯带头索引越界: %1").arg(header);
+            *error = tr("Strip header index out of range: %1").arg(header);
         return false;
     }
 
@@ -470,7 +469,7 @@ bool RgbFusion2::scanStripHeader(int header, StripInfo *out, bool rescan, QStrin
         QByteArray req(kBufferLen, char(0));
         req[0] = static_cast<char>(kReportId);
         req[1] = static_cast<char>(kStripCmds[header][0]);
-        if (!sendReport(req, QStringLiteral("SCAN 灯带头%1 (0x%2)")
+        if (!sendReport(req, tr("SCAN strip header %1 (0x%2)")
                                  .arg(header)
                                  .arg(kStripCmds[header][0], 2, 16, QLatin1Char('0')),
                         error))
@@ -481,7 +480,7 @@ bool RgbFusion2::scanStripHeader(int header, StripInfo *out, bool rescan, QStrin
     QByteArray req(kBufferLen, char(0));
     req[0] = static_cast<char>(kReportId);
     req[1] = static_cast<char>(kStripCmds[header][1]);
-    if (!sendReport(req, QStringLiteral("READ 灯带头%1 (0x%2)")
+    if (!sendReport(req, tr("READ strip header %1 (0x%2)")
                              .arg(header)
                              .arg(kStripCmds[header][1], 2, 16, QLatin1Char('0')),
                     error))
@@ -490,11 +489,11 @@ bool RgbFusion2::scanStripHeader(int header, StripInfo *out, bool rescan, QStrin
     QByteArray resp;
     if (!m_dev.getFeatureReport(kReportId, m_reportLen, &resp, error))
         return false;
-    emit traffic(false, QStringLiteral("灯带头%1 信息").arg(header), resp);
+    emit traffic(false, tr("Strip header %1 information").arg(header), resp);
 
     if (!parseStripInfo(resp, header, out)) {
         if (error)
-            *error = QStringLiteral("灯带信息报文过短: %1 字节").arg(resp.size());
+            *error = tr("Strip information report too short: %1 bytes").arg(resp.size());
         return false;
     }
     return true;
@@ -537,7 +536,7 @@ bool RgbFusion2::takeOverZones(const QVector<int> &zones, QString *error)
         if (zone < 0 || zone >= kZoneCount)
             continue;
         if (!sendReport(buildZoneResetReport(zone),
-                        QStringLiteral("RESET 区域%1 (0x%2)")
+                        tr("RESET zone %1 (0x%2)")
                             .arg(zone + 1)
                             .arg(kZoneCmdBase + zone, 2, 16, QLatin1Char('0')),
                         error))
@@ -549,7 +548,7 @@ bool RgbFusion2::takeOverZones(const QVector<int> &zones, QString *error)
     if (hasWideZoneMask()) {
         for (uint8_t cmd = 0x90; cmd <= 0x92; ++cmd) {
             if (!sendReport(buildCommandReport(cmd),
-                            QStringLiteral("RESET 扩展寄存器 (0x%1)")
+                            tr("RESET extension register (0x%1)")
                                 .arg(cmd, 2, 16, QLatin1Char('0')),
                             error))
                 return false;

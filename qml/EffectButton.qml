@@ -8,7 +8,6 @@ Item {
     property string glyph
     property string label
     property bool   selected: false
-    property bool   enabled:  true
 
     signal clicked()
 
@@ -17,7 +16,7 @@ Item {
 
     opacity: root.enabled ? 1 : 0.35
 
-    readonly property color tint: root.selected ? Theme.accent
+    readonly property color tint: root.selected ? Theme.accentText
                                                 : (hover.hovered ? Theme.text
                                                                  : Theme.textDim)
 
@@ -30,14 +29,14 @@ Item {
         color: root.selected ? Theme.accentSoft
                              : (hover.hovered ? Theme.cardAlt : "transparent")
         border.width: root.selected ? 1.6 : 1
-        border.color: root.selected ? Theme.accent
+        border.color: root.selected ? Theme.accentText
                                     : (hover.hovered ? Theme.border : Theme.borderSoft)
 
         Behavior on color       { ColorAnimation { duration: Theme.anim } }
         Behavior on border.color { ColorAnimation { duration: Theme.anim } }
 
         scale: tap.pressed ? 0.94 : 1
-        Behavior on scale { NumberAnimation { duration: 90 } }
+        Behavior on scale { NumberAnimation { duration: Theme.anim } }
 
         EffectGlyph {
             anchors.centerIn: parent

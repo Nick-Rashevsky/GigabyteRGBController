@@ -2,6 +2,7 @@
 
 #include "LampArray.h"
 
+#include <QCoreApplication>
 #include <QFileInfo>
 #include <QSettings>
 #include <QStandardPaths>
@@ -318,7 +319,7 @@ bool Config::apply(RgbFusion2 &rgb, const ZoneSetting zones[RgbFusion2::kZoneCou
     }
     if (managed.isEmpty()) {
         if (error)
-            *error = QStringLiteral("配置里没有已保存的区域");
+            *error = QCoreApplication::translate("Config", "The configuration has no saved zones");
         return false;
     }
 
@@ -374,7 +375,7 @@ bool Config::applyViaLamp(LampArray &lamp, const ZoneSetting zones[RgbFusion2::k
     }
     if (!pick) {
         if (error)
-            *error = QStringLiteral("配置里没有已保存的区域");
+            *error = QCoreApplication::translate("Config", "The configuration has no saved zones");
         return false;
     }
 

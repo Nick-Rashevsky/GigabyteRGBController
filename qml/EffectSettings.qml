@@ -14,7 +14,7 @@ ColumnLayout {
 
     property var effect: ({})     // the entry from Ctl.effects for the current mode
 
-    spacing: 20
+    spacing: 16
 
     // ---- heading -----------------------------------------------------------
     ColumnLayout {
@@ -45,7 +45,7 @@ ColumnLayout {
             Layout.alignment: Qt.AlignTop
             Layout.preferredWidth: 260
             visible: Ctl.usesColour
-            spacing: 14
+            spacing: 10
 
             ColorWheel {
                 Layout.alignment: Qt.AlignHCenter
@@ -86,7 +86,7 @@ ColumnLayout {
                 spacing: 6
 
                 Text {
-                    text: "色相由控制器自行循环"
+                    text: qsTr("The controller cycles through hues")
                     color: Theme.textDim
                     font.pixelSize: Theme.fontSmall
                 }
@@ -100,13 +100,13 @@ ColumnLayout {
 
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
-                        GradientStop { position: 0.000; color: "#ff0000" }
-                        GradientStop { position: 0.166; color: "#ffff00" }
-                        GradientStop { position: 0.333; color: "#00ff00" }
-                        GradientStop { position: 0.500; color: "#00ffff" }
-                        GradientStop { position: 0.666; color: "#0000ff" }
-                        GradientStop { position: 0.833; color: "#ff00ff" }
-                        GradientStop { position: 1.000; color: "#ff0000" }
+                        GradientStop { position: 0 / 6; color: Qt.hsva(0 / 6, 1, 1, 1) }
+                        GradientStop { position: 1 / 6; color: Qt.hsva(1 / 6, 1, 1, 1) }
+                        GradientStop { position: 2 / 6; color: Qt.hsva(2 / 6, 1, 1, 1) }
+                        GradientStop { position: 3 / 6; color: Qt.hsva(3 / 6, 1, 1, 1) }
+                        GradientStop { position: 4 / 6; color: Qt.hsva(4 / 6, 1, 1, 1) }
+                        GradientStop { position: 5 / 6; color: Qt.hsva(5 / 6, 1, 1, 1) }
+                        GradientStop { position: 1; color: Qt.hsva(0, 1, 1, 1) }
                     }
                 }
             }
@@ -114,7 +114,7 @@ ColumnLayout {
             LabelledSlider {
                 Layout.fillWidth: true
                 visible: Ctl.brightnessCap > 0 && Ctl.mode !== 0
-                title: "亮度"
+                title: qsTr("Brightness")
                 from: 0
                 to: Ctl.brightnessCap
                 value: Ctl.brightness
@@ -127,9 +127,9 @@ ColumnLayout {
             LabelledSlider {
                 Layout.fillWidth: true
                 visible: Ctl.usesSpeed && Ctl.mode !== 0
-                title: "最小亮度"
-                leftCaption: "全暗"
-                rightCaption: "不变暗"
+                title: qsTr("Minimum brightness")
+                leftCaption: qsTr("Dark")
+                rightCaption: qsTr("No dimming")
                 from: 0
                 to: Math.max(1, Ctl.brightness)
                 value: Ctl.minBrightness
@@ -140,9 +140,9 @@ ColumnLayout {
             LabelledSlider {
                 Layout.fillWidth: true
                 visible: Ctl.usesSpeed
-                title: "速度"
-                leftCaption: "最慢"
-                rightCaption: "最快"
+                title: qsTr("Speed")
+                leftCaption: qsTr("Slowest")
+                rightCaption: qsTr("Fastest")
                 from: 0
                 to: 5
                 value: Ctl.speed
@@ -153,7 +153,7 @@ ColumnLayout {
             Text {
                 Layout.fillWidth: true
                 visible: Ctl.mode === 0
-                text: "此效果没有可调参数。"
+                text: qsTr("This effect has no adjustable settings.")
                 color: Theme.textFaint
                 font.pixelSize: Theme.fontSmall
                 wrapMode: Text.WordWrap

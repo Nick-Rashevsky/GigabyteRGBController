@@ -9,6 +9,11 @@ Item {
 
     // min | max | restore | close
     property string glyph: "close"
+    property string label
+
+    Accessible.role: Accessible.Button
+    Accessible.name: root.label
+    Accessible.onPressAction: root.clicked()
 
     // Closing is the one caption action that cannot be undone, so it gets the
     // red hover fill instead of the neutral one.
@@ -37,7 +42,7 @@ Item {
             // that is what keeps the horizontal and vertical edges from
             // landing between two rows of pixels.
             property color stroke: hover.hovered
-                                       ? (root.destructive ? "#ffffff" : Theme.text)
+                                       ? (root.destructive ? Theme.dangerForeground : Theme.text)
                                        : Theme.textDim
 
             onStrokeChanged: requestPaint()

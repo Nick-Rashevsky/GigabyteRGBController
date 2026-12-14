@@ -82,14 +82,17 @@ Item {
 
             WindowButton {
                 glyph: "min"
+                label: qsTr("Minimize")
                 onClicked: if (root.win) root.win.showMinimized()
             }
             WindowButton {
                 glyph: root.maximized ? "restore" : "max"
+                label: root.maximized ? qsTr("Restore window") : qsTr("Maximize")
                 onClicked: root.toggleMaximized()
             }
             WindowButton {
                 glyph: "close"
+                label: qsTr("Close")
                 destructive: true
                 onClicked: if (root.win) root.win.close()
             }

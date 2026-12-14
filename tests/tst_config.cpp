@@ -1,24 +1,22 @@
 // Tests for the persisted state and for the one rule that guards it.
 //
-// Every test runs with QStandardPaths in test mode, which redirects the config
-// location into a temporary tree - the real ~/.config must never be touched by
-// a test run, least of all a test run that writes zone state.
+// Every test writes to a private, automatically removed configuration file.
 #include "../src/Config.h"
 
-#include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QTest>
 
 class ConfigTest : public QObject
 {
     Q_OBJECT
 
+    QTemporaryDir m_temp;
+
 private slots:
     void initTestCase()
     {
-        QStandardPaths::setTestModeEnabled(true);
-        // Nothing else should be able to reach out of the sandbox; if it can,
-        // every later assertion here is meaningless.
-        QVERIFY(!Config::path().startsWith(QDir::homePath() + QStringLiteral("/.config/")));
+        QVERIFY(m_temp.isValid());
+        Config::setPath(m_temp.filePath(QStringLiteral("zones.ini")));
     }
 
     void init()
@@ -81,11 +79,13 @@ private slots:
         for (RgbFusion2::Mode m : modes) {
             ZoneSetting out[RgbFusion2::kZoneCount];
             out[0].mode = m;
+            out[0].brightness = RgbFusion2::maxBrightness(m);
             Config::save(out);
 
             ZoneSetting in[RgbFusion2::kZoneCount];
             QVERIFY(Config::load(in));
             QCOMPARE(int(in[0].mode), int(m));
+            QCOMPARE(in[0].brightness, out[0].brightness);
         }
     }
 
@@ -130,8 +130,8 @@ private slots:
     void profileRoundTrip()
     {
         ZoneSetting out[RgbFusion2::kZoneCount];
-        out[0].mode       = RgbFusion2::Mode::ColorCycle;
-        out[0].brightness = 77;
+        out[0].mode       = RgbFusion2::Mode::Static;
+        out[0].brightness = 100;
         out[3].colour     = QColor(9, 8, 7);
         out[3].name       = QStringLiteral("IO 护罩");
         Config::saveProfile(QStringLiteral("夜间"), out);
@@ -140,8 +140,8 @@ private slots:
 
         ZoneSetting in[RgbFusion2::kZoneCount];
         QVERIFY(Config::loadProfile(QStringLiteral("夜间"), in));
-        QCOMPARE(int(in[0].mode), int(RgbFusion2::Mode::ColorCycle));
-        QCOMPARE(in[0].brightness, 77);
+        QCOMPARE(int(in[0].mode), int(RgbFusion2::Mode::Static));
+        QCOMPARE(in[0].brightness, 100);
         QCOMPARE(in[3].colour, QColor(9, 8, 7));
         QCOMPARE(in[3].name, QStringLiteral("IO 护罩"));
     }
@@ -267,17 +267,15 @@ private slots:
 
     // ---- the brightness ceiling ------------------------------------------
 
-    void switchingModeClampsBrightnessToTheModeCeiling()
+    void switchingToStaticKeepsFullBrightness()
     {
         ZoneSetting z;
         z.brightness = 100;              // legal for Flash
         z.setMode(RgbFusion2::Mode::Flash);
         QCOMPARE(z.brightness, 100);
 
-        // Static caps at 90 in the controller's Mode_Sel table; carrying 100
-        // across would be clipped silently by the hardware instead.
         z.setMode(RgbFusion2::Mode::Static);
-        QCOMPARE(z.brightness, 90);
+        QCOMPARE(z.brightness, 100);
         QVERIFY(z.managed);
     }
 
@@ -303,5 +301,5 @@ private slots:
     }
 };
 
-QTEST_MAIN(ConfigTest)
+QTEST_GUILESS_MAIN(ConfigTest)
 #include "tst_config.moc"

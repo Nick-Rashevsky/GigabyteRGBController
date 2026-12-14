@@ -7,7 +7,7 @@ Canvas {
     id: root
 
     property string glyph: "sun"
-    property color  stroke: "#ffffff"
+    property color  stroke: "white"
     property real   thickness: 1.6
 
     onGlyphChanged: requestPaint()

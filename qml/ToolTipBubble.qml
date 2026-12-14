@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import GigabyteRGBController
 
 // A small hover bubble. Rolled by hand rather than using Controls' ToolTip so
@@ -20,7 +21,15 @@ Item {
     // where a bubble hanging upwards would land on the title bar.
     property bool below: false
 
-    anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined
+    x: {
+        const window = Window.window;
+        if (!parent || !window)
+            return 0;
+        const center = (parent.width - width) / 2;
+        const origin = parent.mapToItem(window.contentItem, 0, 0).x;
+        return Math.max(Theme.pad - origin,
+                        Math.min(center, window.width - Theme.pad - width - origin));
+    }
     anchors.bottom: (parent && !root.below) ? parent.top : undefined
     anchors.top: (parent && root.below) ? parent.bottom : undefined
     anchors.bottomMargin: 8
@@ -41,7 +50,7 @@ Item {
         width: Math.min(label.implicitWidth, root.maxWidth) + 20
         height: label.implicitHeight + 14
         radius: Theme.radiusSmall
-        color: "#0d0f12"
+        color: Theme.tooltip
         border.width: 1
         border.color: Theme.border
 
@@ -53,7 +62,7 @@ Item {
             color: Theme.text
             font.pixelSize: 11
             lineHeight: 1.25
-            wrapMode: Text.WordWrap
+            wrapMode: Text.Wrap
             horizontalAlignment: Text.AlignHCenter
         }
     }
