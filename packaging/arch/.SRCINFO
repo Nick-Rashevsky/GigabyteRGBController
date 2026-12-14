@@ -2,7 +2,7 @@ pkgbase = gigabytergbcontroller
 	pkgdesc = Gigabyte motherboard RGB lighting control with Qt Quick and localization
 	pkgver = 0.1.0
 	pkgrel = 2
-	url = https://github.com/aynX-skii/GigabyteRGBController
+	url = https://github.com/Nick-Rashevsky/GigabyteRGBController
 	arch = x86_64
 	license = GPL-3.0-or-later
 	makedepends = cmake
@@ -15,7 +15,7 @@ pkgbase = gigabytergbcontroller
 	depends = qt6-wayland>=6.12
 	optdepends = qt6-translations: translations for standard Qt dialogs and controls
 	optdepends = noto-fonts-cjk: Simplified Chinese font coverage
-	source = GigabyteRGBController-0.1.0-fee2d8c.tar.gz
-	sha256sums = cd03896218026c7f8436fcae005ff4172f757073958f5ac7563b8b987a519c7a
+	source = GigabyteRGBController-0.1.0.tar.gz::https://github.com/Nick-Rashevsky/GigabyteRGBController/archive/refs/tags/v0.1.0.tar.gz
+	sha256sums = daedde40e8ad828a394b04af7c67f0a5c63752840fa2770be89a58bbc7c69bda
 
 pkgname = gigabytergbcontroller

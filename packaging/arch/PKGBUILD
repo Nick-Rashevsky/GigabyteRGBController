@@ -1,4 +1,3 @@
-# Source revision: fee2d8c711e2ad1ba5a6ea8faeb99d4fdd62f6f1
 pkgname=gigabytergbcontroller
 pkgver=0.1.0
 pkgrel=2
@@ -10,8 +9,8 @@ depends=('glibc' 'gcc-libs' 'qt6-base>=6.12' 'qt6-declarative>=6.12' 'qt6-waylan
 makedepends=('cmake' 'ninja' 'qt6-tools')
 optdepends=('qt6-translations: translations for standard Qt dialogs and controls'
             'noto-fonts-cjk: Simplified Chinese font coverage')
-source=("GigabyteRGBController-${pkgver}-fee2d8c.tar.gz")
-sha256sums=('cd03896218026c7f8436fcae005ff4172f757073958f5ac7563b8b987a519c7a')
+source=("GigabyteRGBController-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz")
+sha256sums=('daedde40e8ad828a394b04af7c67f0a5c63752840fa2770be89a58bbc7c69bda')
 
 build() {
     cmake -S "GigabyteRGBController-$pkgver" -B build -G Ninja \
