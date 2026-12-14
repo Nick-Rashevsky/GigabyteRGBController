@@ -130,7 +130,7 @@ elif [[ $phase == verify ]]; then
         arch) pacman -U --noconfirm /output/*.pkg.tar.zst ;;
         appimage)
             apt-get install -y --no-install-recommends libgl1 libegl1 libopengl0 libx11-6 libxkbcommon0 \
-                libxcb1 libfontconfig1 libdbus-1-3 fonts-dejavu-core
+                libxcb1 libfontconfig1 libharfbuzz0b libdbus-1-3 libcom-err2 libsm6 fonts-dejavu-core
             ;;
     esac
     /input/smoke.sh "$target"

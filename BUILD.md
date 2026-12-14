@@ -33,7 +33,7 @@ chmod +x GigabyteRGBController-0.1.1-x86_64.AppImage
 
 Without a working FUSE mount, use `APPIMAGE_EXTRACT_AND_RUN=1`. The AppImage
 contains the application, Qt libraries and QML modules. It uses the host
-kernel, glibc and graphics stack (including the host OpenGL loader). The [matrix](MULTI_DISTRO_REPORT.md) records
+kernel, glibc and graphics stack (including the host OpenGL loader and HarfBuzz). The [matrix](MULTI_DISTRO_REPORT.md) records
 the tested host baseline.
 
 If the host already has the udev rule from a native package, its existing

@@ -51,9 +51,12 @@ for language in en_US ru_RU zh_CN; do
             > "$XDG_CONFIG_HOME/GigabyteRGBController/ui.ini"
         "$binary" --help > "$test_root/help"
         grep -F "$help" "$test_root/help"
-        "$binary" --screenshot "$test_root/$language-$theme.png" 3 -platform offscreen 2>"$test_root/stderr"
+        if ! "$binary" --screenshot "$test_root/$language-$theme.png" 3 -platform offscreen \
+                2>"$test_root/stderr" || [[ -s $test_root/stderr ]]; then
+            cat "$test_root/stderr" >&2
+            exit 1
+        fi
         test -s "$test_root/$language-$theme.png"
-        if [[ -s $test_root/stderr ]]; then cat "$test_root/stderr" >&2; exit 1; fi
     done
 done
 printf '[General]\nlanguage=zh_CN\ntheme=macchiato\n' | cmp - "$XDG_CONFIG_HOME/GigabyteRGBController/ui.ini"

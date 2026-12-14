@@ -21,6 +21,9 @@ done
 export APPIMAGE_EXTRACT_AND_RUN=1
 export QMAKE=/usr/bin/qmake6
 export QML_SOURCES_PATHS="$src/qml"
+# linuxdeploy otherwise includes only XCB. Ship each platform needed by the GUI
+# and by the hardware-free screenshot command.
+export EXTRA_PLATFORM_PLUGINS='libqoffscreen.so;libqwayland-generic.so;libqwayland-egl.so'
 export PATH="$work:$PATH"
 version=$(sed -nE 's/^ *VERSION ([0-9]+\.[0-9]+\.[0-9]+)$/\1/p' "$src/CMakeLists.txt")
 export LDAI_OUTPUT="GigabyteRGBController-$version-x86_64.AppImage"
