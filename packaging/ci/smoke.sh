@@ -2,7 +2,7 @@
 set -euo pipefail
 
 target=$1
-export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
+export LC_ALL=C.UTF-8 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
 test_root=$(mktemp -d)
 trap 'rm -rf "$test_root"' EXIT
 export XDG_CONFIG_HOME="$test_root/config" XDG_RUNTIME_DIR="$test_root/run"
@@ -18,7 +18,14 @@ if [[ $target == appimage ]]; then
     test -f squashfs-root/usr/share/applications/GigabyteRGBController.desktop
     test -f squashfs-root/usr/share/icons/hicolor/scalable/apps/GigabyteRGBController.svg
     test -z "$(find squashfs-root -type f \( -name '*.rules' -o -name '*.service' \) -print -quit)"
-    tar -tf /output/*-system-integration.tar.gz | grep '70-rgbfusion2.rules'
+    test -n "$(find squashfs-root -name 'libQt6Quick.so.6' -print -quit)"
+    test -n "$(find squashfs-root -path '*/QtQuick/Controls/Basic/qmldir' -print -quit)"
+    integration=(/output/*-system-integration.tar.gz)
+    tar -tf "${integration[0]}" | grep '70-rgbfusion2.rules'
+    for unit in user/GigabyteRGBController-restore.service system/GigabyteRGBController-resume@.service; do
+        tar -xOf "${integration[0]}" "usr/local/lib/systemd/$unit" \
+            | grep -F 'ExecStart="/usr/local/bin/GigabyteRGBController"'
+    done
 else
     test -x "$binary"
     test -f /usr/share/applications/GigabyteRGBController.desktop
@@ -59,6 +66,7 @@ test "$status" -eq 124
 case "$target" in
     debian13|ubuntu2604) apt-get purge -y gigabytergbcontroller ;;
     fedora44) dnf -y remove gigabytergbcontroller ;;
+    opensuse160) zypper --non-interactive remove gigabytergbcontroller ;;
     arch) pacman -R --noconfirm gigabytergbcontroller ;;
     appimage) exit 0 ;;
 esac

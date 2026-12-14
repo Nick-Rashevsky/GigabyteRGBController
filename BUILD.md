@@ -12,10 +12,12 @@ DEB and RPM packages are built inside the named target distribution. See the
 | Debian 13 x86_64 | DEB | `sudo apt install ./gigabytergbcontroller_0.1.1_debian13_amd64.deb` |
 | Ubuntu 26.04 x86_64 | DEB | `sudo apt install ./gigabytergbcontroller_0.1.1_ubuntu2604_amd64.deb` |
 | Fedora 44 x86_64 | RPM | `sudo dnf install ./gigabytergbcontroller-0.1.1-1.fc44.x86_64.rpm` |
+| openSUSE Leap 16.0 x86_64 | RPM | `sudo zypper install ./gigabytergbcontroller-0.1.1-1.lp160.x86_64.rpm` |
 
 Remove these packages with `sudo pacman -R gigabytergbcontroller`,
 `sudo apt remove gigabytergbcontroller` or
-`sudo dnf remove gigabytergbcontroller`, respectively. Your user configuration
+`sudo dnf remove gigabytergbcontroller`, or
+`sudo zypper remove gigabytergbcontroller`, respectively. Your user configuration
 remains in your home directory. If you previously installed the GUI under
 `/usr/local/bin`, launch `/usr/bin/GigabyteRGBController` to select the
 package-managed copy.
@@ -185,7 +187,7 @@ On Arch Linux, enable missing locales in `/etc/locale.gen` and run `sudo locale-
 
 `packaging/ci/run.sh debian13 /absolute/output` builds an archived copy of
 the current Git commit and verifies the package in a second, clean container.
-Other targets use `arch`, `ubuntu2604`, `fedora44`, and `appimage`.
+Other targets use `arch`, `ubuntu2604`, `fedora44`, `opensuse160`, and `appimage`.
 The Arch recipe consumes the local snapshot; the wrapper supplies and verifies
 its SHA-256 before building.
 

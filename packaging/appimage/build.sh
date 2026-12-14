@@ -23,9 +23,14 @@ export QMAKE=/usr/bin/qmake6
 export QML_SOURCES_PATHS="$src/qml"
 export PATH="$work:$PATH"
 version=$(sed -nE 's/^ *VERSION ([0-9]+\.[0-9]+\.[0-9]+)$/\1/p' "$src/CMakeLists.txt")
-export OUTPUT="GigabyteRGBController-$version-x86_64.AppImage"
+export LDAI_OUTPUT="GigabyteRGBController-$version-x86_64.AppImage"
+export LDAI_RUNTIME_FILE="$work/runtime-x86_64"
+curl -fL --retry 3 https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64 \
+    -o "$LDAI_RUNTIME_FILE"
+rsvg-convert -w 256 -h 256 "$src/icons/GigabyteRGBController.svg" -o "$appdir/GigabyteRGBController.png"
+ln -sf GigabyteRGBController.png "$appdir/.DirIcon"
 ./linuxdeploy-x86_64.AppImage --appdir "$appdir" --plugin qt --output appimage
-install -m 755 "$OUTPUT" "$out/$OUTPUT"
+install -m 755 "$LDAI_OUTPUT" "$out/$LDAI_OUTPUT"
 
 # System integration is staged independently under /usr/local, which is also
 # where the documented launcher points to the installed AppImage.

@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [arch, debian13, ubuntu2604, fedora44, appimage]
+        target: [arch, debian13, ubuntu2604, fedora44, opensuse160, appimage]
     steps:
       - uses: actions/checkout@v4
         with:

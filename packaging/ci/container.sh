@@ -23,6 +23,13 @@ case "$target" in
             update-ca-trust
         fi
         ;;
+    opensuse160)
+        if [[ -r /run/grc-ca.pem ]]; then
+            cp /run/grc-ca.pem /etc/pki/trust/anchors/grc-ca.pem
+            update-ca-certificates
+        fi
+        zypper --non-interactive --gpg-auto-import-keys refresh
+        ;;
     arch)
         if [[ -r /run/grc-ca.pem ]]; then
             cp /run/grc-ca.pem /etc/ca-certificates/trust-source/anchors/grc-ca.crt
@@ -45,13 +52,19 @@ if [[ $phase == build ]]; then
                 qml6-module-qtquick-layouts qml6-module-qtquick-templates qml6-module-qtquick-window
             if [[ $target == appimage ]]; then
                 apt-get install -y --no-install-recommends curl file desktop-file-utils \
-                    qt6-wayland libgl1 libxkbcommon-x11-0
+                    qt6-wayland libgl1 libxkbcommon-x11-0 librsvg2-bin
             fi
             ;;
         fedora44)
             dnf -y install rpm-build gcc-c++ cmake ninja-build glibc-locale-source \
                 'cmake(Qt6Core)' 'cmake(Qt6Quick)' 'cmake(Qt6QuickControls2)' \
                 'cmake(Qt6QuickLayouts)' 'cmake(Qt6DBus)' 'cmake(Qt6Test)' 'cmake(Qt6LinguistTools)'
+            ;;
+        opensuse160)
+            zypper --non-interactive install rpm-build gcc-c++ cmake ninja glibc-i18ndata \
+                'cmake(Qt6Core)' 'cmake(Qt6Quick)' 'cmake(Qt6QuickControls2)' \
+                'cmake(Qt6QuickLayouts)' 'cmake(Qt6DBus)' 'cmake(Qt6Test)' 'cmake(Qt6LinguistTools)' \
+                qt6-declarative-imports
             ;;
         arch)
             pacman -S --noconfirm --needed cmake ninja qt6-base qt6-declarative \
@@ -77,8 +90,12 @@ if [[ $phase == build ]]; then
             dpkg-deb --contents "${deb[0]}"
             cp "${deb[0]}" "/output/gigabytergbcontroller_${version}_${target}_amd64.deb"
             ;;
-        fedora44)
-            rpmbuild -bb --define '_topdir /tmp/rpmbuild' --define '_sourcedir /input' \
+        fedora44|opensuse160)
+            rpm_flags=()
+            if [[ $target == opensuse160 ]]; then
+                rpm_flags=(--define 'dist .lp160')
+            fi
+            rpmbuild -bb "${rpm_flags[@]}" --define '_topdir /tmp/rpmbuild' --define '_sourcedir /input' \
                 "$src/packaging/rpm/gigabytergbcontroller.spec"
             rpm=(/tmp/rpmbuild/RPMS/x86_64/gigabytergbcontroller-"$version"-*.rpm)
             rpm -qlp "${rpm[0]}"
@@ -106,6 +123,7 @@ elif [[ $phase == verify ]]; then
     case "$target" in
         debian13|ubuntu2604) apt-get install -y /output/*.deb ;;
         fedora44) dnf -y install /output/*.rpm ;;
+        opensuse160) zypper --non-interactive install --allow-unsigned-rpm /output/*.rpm ;;
         arch) pacman -U --noconfirm /output/*.pkg.tar.zst ;;
         appimage)
             apt-get install -y --no-install-recommends libgl1 libegl1 libx11-6 libxkbcommon0 \

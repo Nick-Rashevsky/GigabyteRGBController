@@ -5,13 +5,23 @@ Summary:        Qt Quick RGB lighting controller for Gigabyte motherboards
 License:        GPL-3.0-or-later
 URL:            https://github.com/Nick-Rashevsky/GigabyteRGBController
 Source0:        GigabyteRGBController-%{version}.tar.gz
-BuildRequires:  gcc-c++, cmake, ninja-build
+BuildRequires:  gcc-c++, cmake
+%if 0%{?suse_version}
+BuildRequires:  ninja, qt6-declarative-imports
+%else
+BuildRequires:  ninja-build
+%endif
 BuildRequires:  cmake(Qt6Core) >= 6.5.3
 BuildRequires:  cmake(Qt6Quick), cmake(Qt6QuickControls2), cmake(Qt6QuickLayouts)
 BuildRequires:  cmake(Qt6DBus), cmake(Qt6Test), cmake(Qt6LinguistTools)
 Requires:       hicolor-icon-theme
+%if 0%{?suse_version}
+Requires:       qt6-declarative-imports
+Recommends:     qt6-wayland
+%else
 Requires:       qt6-qtdeclarative%{?_isa}
 Recommends:     qt6-qtwayland%{?_isa}
+%endif
 
 %description
 Adjust RGB Fusion 2.0 lighting through a localized Qt Quick interface or from

@@ -8,6 +8,7 @@ case "$target" in
     debian13|appimage) image=debian:13 ;;
     ubuntu2604) image=ubuntu:26.04 ;;
     fedora44) image=fedora:44 ;;
+    opensuse160) image=registry.opensuse.org/opensuse/leap:16.0 ;;
     arch) image=archlinux:base-devel ;;
     *) printf 'Unknown target %s\n' "$target" >&2; exit 1 ;;
 esac
