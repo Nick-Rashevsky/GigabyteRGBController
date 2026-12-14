@@ -107,7 +107,7 @@ bool HidRawDevice::open(const QString &path, QString *error)
             // matched correctly, the user just has no access to it. Saying so
             // beats leaving them to work out what "Permission denied" wants.
             if (err == EACCES || err == EPERM) {
-                *error += QCoreApplication::translate("HidRawDevice", ". Install the udev rule: sudo cp udev/99-rgbfusion2.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=hidraw (then reconnect the device or reboot)");
+                *error += QCoreApplication::translate("HidRawDevice", ". Install the udev rule: sudo cp udev/70-rgbfusion2.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=hidraw (then reconnect the device or reboot)");
             }
         }
         return false;

@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+src=$(realpath "$1")
+out=$(realpath "$2")
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+cd "$work"
+appdir="$work/AppDir"
+cmake -S "$src" -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr -DGRC_INSTALL_SYSTEM_INTEGRATION=OFF -DBUILD_TESTING=ON
+cmake --build build --parallel "${CMAKE_BUILD_PARALLEL_LEVEL:-4}"
+ctest --test-dir build --output-on-failure
+DESTDIR="$appdir" cmake --install build
+
+for tool in linuxdeploy linuxdeploy-plugin-qt; do
+    curl -fL --retry 3 "https://github.com/linuxdeploy/$tool/releases/download/continuous/$tool-x86_64.AppImage" -o "$tool-x86_64.AppImage"
+    chmod +x "$tool-x86_64.AppImage"
+done
+export APPIMAGE_EXTRACT_AND_RUN=1
+export QMAKE=/usr/bin/qmake6
+export QML_SOURCES_PATHS="$src/qml"
+export PATH="$work:$PATH"
+version=$(sed -nE 's/^ *VERSION ([0-9]+\.[0-9]+\.[0-9]+)$/\1/p' "$src/CMakeLists.txt")
+export OUTPUT="GigabyteRGBController-$version-x86_64.AppImage"
+./linuxdeploy-x86_64.AppImage --appdir "$appdir" --plugin qt --output appimage
+install -m 755 "$OUTPUT" "$out/$OUTPUT"
+
+# System integration is staged independently under /usr/local, which is also
+# where the documented launcher points to the installed AppImage.
+cmake -S "$src" -B integration -G Ninja -DBUILD_TESTING=OFF \
+    -DCMAKE_INSTALL_PREFIX=/usr/local
+DESTDIR="$work/system-integration" cmake --install integration --component system-integration
+tar -C "$work/system-integration" -czf "$out/GigabyteRGBController-$version-system-integration.tar.gz" usr

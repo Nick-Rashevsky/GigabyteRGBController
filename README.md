@@ -13,7 +13,7 @@
 
 A native Linux application for controlling Gigabyte motherboard RGB lighting through RGB Fusion 2.0 and HID LampArray.
 
-This fork extends the original project with multilingual support, interface customization and native Arch Linux / CachyOS packaging.
+This fork extends the original project with multilingual support, interface customization and Linux distribution packaging.
 
 ### Key features
 
@@ -27,7 +27,7 @@ This fork extends the original project with multilingual support, interface cust
 - Lighting profile management and restoration.
 - Automatic lighting restoration at login and after system resume.
 - Graphical and command-line interfaces.
-- Native Arch Linux and CachyOS packaging.
+- Native distribution packages and an AppImage build.
 
 Built with C++, Qt 6 and QML. Free and open-source software distributed under GPL-3.0-or-later.
 
@@ -45,6 +45,15 @@ Special thanks to [aynX-skii](https://github.com/aynX-skii).
 GigabyteRGBController controls Gigabyte motherboard lighting on Linux through RGB Fusion 2.0 and the standard HID LampArray interface. The Qt 6/Qt Quick interface offers zone selection, onboard effects, color controls, profiles, and a filterable HID report log. The selected effects run on the controller. You can close the application after applying them.
 
 [Русский](README.ru.md) · [简体中文 · original documentation](README.zh-CN.md) · [Build and install](BUILD.md)
+
+## Install
+
+Choose the package built for your distribution and version, then use
+`pacman -U` for Arch, `apt install ./package.deb` for Debian or Ubuntu, or
+`dnf install ./package.rpm` for Fedora. The AppImage has a separate host
+integration archive. See the build guide for exact filenames and removal
+commands, and check the report for the tested environments.
+[Install guide](BUILD.md#native-packages) · [Verification matrix](MULTI_DISTRO_REPORT.md)
 
 ## Interface
 

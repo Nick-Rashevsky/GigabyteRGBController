@@ -805,8 +805,8 @@ Modes: off static breathing flash dflash cycle</source>
     </message>
     <message>
         <location line="+5"/>
-        <source>. Install the udev rule: sudo cp udev/99-rgbfusion2.rules /etc/udev/rules.d/ &amp;&amp; sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger --subsystem-match=hidraw (then reconnect the device or reboot)</source>
-        <translation>. Установите правило udev: sudo cp udev/99-rgbfusion2.rules /etc/udev/rules.d/ &amp;&amp; sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger --subsystem-match=hidraw (затем переподключите устройство или перезагрузите компьютер)</translation>
+        <source>. Install the udev rule: sudo cp udev/70-rgbfusion2.rules /etc/udev/rules.d/ &amp;&amp; sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger --subsystem-match=hidraw (then reconnect the device or reboot)</source>
+        <translation>. Установите правило udev: sudo cp udev/70-rgbfusion2.rules /etc/udev/rules.d/ &amp;&amp; sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger --subsystem-match=hidraw (затем переподключите устройство или перезагрузите компьютер)</translation>
     </message>
     <message>
         <location line="+37"/>

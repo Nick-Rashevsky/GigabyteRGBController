@@ -69,6 +69,14 @@ LampArray 比厂商协议的 8 区域**更粗**，它的价值在于协议标准
 实时同步；要分区控制仍应使用 RGB Fusion 通道。不同型号主板的 `LampCount`
 可能不同，请以 `--probe` 实测为准。
 
+## v0.1.1 安装包
+
+请选择对应发行版和版本的 x86-64 安装包。Arch 使用
+`sudo pacman -U ./文件.pkg.tar.zst`，Debian 和 Ubuntu 使用
+`sudo apt install ./文件.deb`，Fedora 使用 `sudo dnf install ./文件.rpm`。
+AppImage 以普通用户身份运行，udev 规则和 systemd 服务由单独的归档包提供。
+[安装说明](BUILD.md#native-packages) · [验证结果](MULTI_DISTRO_REPORT.md)
+
 ## 构建
 
 需要 Qt 6.5 以上，模块 `Core` `DBus` `Gui` `Qml` `Quick` `QuickControls2`
@@ -96,7 +104,7 @@ sudo cmake --install build
 | 文件 | 落点 | 作用 |
 | ---- | ---- | ---- |
 | 程序 | `bin/` | 也是两个 systemd 单元里 `ExecStart` 写死的路径 |
-| `99-rgbfusion2.rules` | `lib/udev/rules.d/` | hidraw 权限 |
+| `70-rgbfusion2.rules` | `lib/udev/rules.d/` | hidraw 权限 |
 | `GigabyteRGBController.desktop` | `share/applications/` | 应用菜单 |
 | `GigabyteRGBController.svg` | `share/icons/hicolor/scalable/apps/` | 图标 |
 | 两个 `.service` | `lib/systemd/{user,system}/` | 登录 / 唤醒后恢复，**装而不启用** |
@@ -141,7 +149,7 @@ ctest --test-dir build --output-on-failure
 了，只需要下面后两条重新加载）：
 
 ```bash
-sudo cp udev/99-rgbfusion2.rules /etc/udev/rules.d/   # 未安装时手动放一份
+sudo cp udev/70-rgbfusion2.rules /etc/udev/rules.d/   # 未安装时手动放一份
 sudo udevadm control --reload-rules
 sudo udevadm trigger --subsystem-match=hidraw
 ```
@@ -333,8 +341,8 @@ GigabyteRGBController --profile 夜间       # 套用并记为当前
 systemctl --user enable --now GigabyteRGBController-restore.service
 ```
 
-没装的话，把 `systemd/GigabyteRGBController-restore.service` 拷到
-`~/.config/systemd/user/` 再 `systemctl --user daemon-reload` 也一样。
+通过 CMake 安装时会生成包含实际程序路径的服务文件。手动安装后可以运行
+`systemctl --user daemon-reload`。
 
 单元里用的是 `--restore --wait 20`：控制器冷启动后要一会儿才枚举出来，写死
 `sleep 3` 既可能白等也可能不够，`--wait` 是轮询到设备出现就返回、到点还没有就

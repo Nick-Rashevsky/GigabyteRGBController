@@ -1,0 +1,27 @@
+name: Build and verify Linux packages
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [arch, debian13, ubuntu2604, fedora44, appimage]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build, test, and verify in clean target containers
+        run: packaging/ci/run.sh "${{ matrix.target }}" "$RUNNER_TEMP/packages"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: "${{ matrix.target }}-x86_64"
+          path: "${{ runner.temp }}/packages/"
+          if-no-files-found: error

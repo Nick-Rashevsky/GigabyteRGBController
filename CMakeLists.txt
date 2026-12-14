@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.19)
 
 project(GigabyteRGBController
-    VERSION 0.1.0
+    VERSION 0.1.1
     DESCRIPTION "RGB Fusion 2.0 lighting control for Gigabyte motherboards on Linux"
     LANGUAGES CXX)
 
@@ -14,18 +14,12 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
 endif()
 
-# DBus is only used to hear logind's resume announcement; it ships with qtbase,
-# so this adds no package beyond what Qt already brings.
-find_package(Qt6 REQUIRED COMPONENTS
-    Core DBus Gui LinguistTools Qml Quick QuickControls2 QuickLayouts)
+include(GNUInstallDirs)
 
+find_package(Qt6 6.5 REQUIRED COMPONENTS
+    Core DBus Gui LinguistTools Qml Quick QuickControls2 QuickLayouts)
 qt_standard_project_setup(REQUIRES 6.5)
 
-# The QML files live in qml/ rather than at the module root, so the module needs
-# a qmldir generated for that subdirectory too. Without it the singleton
-# declaration for Theme is only visible in the root qmldir, and any file
-# resolving Theme through the implicit directory import gets it as a plain
-# component - every Theme.* read then comes back undefined.
 if(QT_KNOWN_POLICY_QTP0004)
     qt_policy(SET QTP0004 NEW)
 endif()
@@ -60,16 +54,7 @@ if(QT6_IS_SHARED_LIBS_BUILD)
     set(grc_import_scan NO_IMPORT_SCAN)
 endif()
 
-qt_add_qml_module(GigabyteRGBController
-    URI GigabyteRGBController
-    VERSION 1.0
-    ${grc_import_scan}
-    # The module's build-tree directory defaults to the URI, which here is also
-    # the executable's name - the linker then refuses to write the binary over a
-    # directory. Only the build tree moves; the resource path the runtime
-    # imports from is derived from the URI and is unaffected.
-    OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/qml_module/GigabyteRGBController
-    QML_FILES
+set(grc_qml_files
         qml/Main.qml
         qml/Theme.qml
         qml/TitleBar.qml
@@ -93,6 +78,20 @@ qt_add_qml_module(GigabyteRGBController
         qml/LampArrayPage.qml
         qml/SettingsPage.qml
 )
+# Keep all resources beside the module's qmldir, including the Theme
+# singleton. Qt 6.5–6.7 do not generate implicit-import qmldir files.
+foreach(qml_file IN LISTS grc_qml_files)
+    get_filename_component(qml_name "${qml_file}" NAME)
+    set_source_files_properties("${qml_file}" PROPERTIES QT_RESOURCE_ALIAS "${qml_name}")
+endforeach()
+
+qt_add_qml_module(GigabyteRGBController
+    URI GigabyteRGBController
+    VERSION 1.0
+    ${grc_import_scan}
+    OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/qml_module/GigabyteRGBController
+    QML_FILES ${grc_qml_files}
+)
 
 qt_add_translations(GigabyteRGBController
     TS_FILES
@@ -114,66 +113,63 @@ target_compile_options(GigabyteRGBController PRIVATE -Wall -Wextra)
 target_compile_definitions(GigabyteRGBController PRIVATE
     GRC_VERSION="${PROJECT_VERSION}")
 
-install(TARGETS GigabyteRGBController RUNTIME DESTINATION bin)
-install(FILES udev/99-rgbfusion2.rules DESTINATION lib/udev/rules.d)
-install(FILES desktop/GigabyteRGBController.desktop DESTINATION share/applications)
-# The desktop entry's Icon= key resolves through the icon theme, so the file has
-# to land in hicolor under the same name - that is also what the compositor
-# looks up from the window's app ID.
+install(TARGETS GigabyteRGBController RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+install(FILES desktop/GigabyteRGBController.desktop DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
 install(FILES icons/GigabyteRGBController.svg
-        DESTINATION share/icons/hicolor/scalable/apps)
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps")
 
-# Installed but not enabled - `systemctl enable` is the user's call. The login
-# restore is a user unit (the hidraw ACL follows the session); the resume one
-# has to be a system unit, because sleep targets exist only there.
-install(FILES systemd/GigabyteRGBController-restore.service
-        DESTINATION lib/systemd/user)
-install(FILES systemd/GigabyteRGBController-resume@.service
-        DESTINATION lib/systemd/system)
+option(GRC_INSTALL_SYSTEM_INTEGRATION "Install udev rules and systemd units" ON)
+set(GRC_UDEV_RULESDIR lib/udev/rules.d CACHE PATH "Install directory for udev rules")
+set(GRC_SYSTEMD_DIR lib/systemd CACHE PATH "Install directory for systemd units")
+if(GRC_INSTALL_SYSTEM_INTEGRATION)
+    set(GRC_INSTALLED_EXECUTABLE "${CMAKE_INSTALL_FULL_BINDIR}/GigabyteRGBController")
+    # The uaccess rule must load before systemd's 73-seat-late.rules.
+    install(FILES udev/70-rgbfusion2.rules DESTINATION "${GRC_UDEV_RULESDIR}"
+            COMPONENT system-integration)
+    foreach(unit IN ITEMS GigabyteRGBController-restore.service GigabyteRGBController-resume@.service)
+        configure_file("systemd/${unit}.in" "systemd/${unit}" @ONLY)
+    endforeach()
+    install(FILES "${CMAKE_CURRENT_BINARY_DIR}/systemd/GigabyteRGBController-restore.service"
+            DESTINATION "${GRC_SYSTEMD_DIR}/user" COMPONENT system-integration)
+    install(FILES "${CMAKE_CURRENT_BINARY_DIR}/systemd/GigabyteRGBController-resume@.service"
+            DESTINATION "${GRC_SYSTEMD_DIR}/system" COMPONENT system-integration)
+endif()
 
-# ---- tests ------------------------------------------------------------------
-# Protocol-only; they need neither a display nor the hardware.
-option(BUILD_TESTING "Build the protocol tests" ON)
-
+include(CTest)
 if(BUILD_TESTING)
-    find_package(Qt6 QUIET COMPONENTS Test)
-    if(Qt6Test_FOUND)
-        enable_testing()
-        add_executable(tst_protocol
-            tests/tst_protocol.cpp
-            src/RgbFusion2.cpp
-            src/LampArray.cpp
-            src/HidRawDevice.cpp
-        )
-        target_link_libraries(tst_protocol PRIVATE Qt6::Test Qt6::Gui)
-        target_compile_options(tst_protocol PRIVATE -Wall -Wextra)
-        add_test(NAME protocol COMMAND tst_protocol)
+    find_package(Qt6 6.5 REQUIRED COMPONENTS Test)
+    add_executable(tst_protocol
+        tests/tst_protocol.cpp
+        src/RgbFusion2.cpp
+        src/LampArray.cpp
+        src/HidRawDevice.cpp
+    )
+    target_link_libraries(tst_protocol PRIVATE Qt6::Test Qt6::Gui)
+    target_compile_options(tst_protocol PRIVATE -Wall -Wextra)
+    add_test(NAME protocol COMMAND tst_protocol)
 
-        # Config touches only QSettings and runs with QStandardPaths in test
-        # mode, so it needs neither the hardware nor the user's real config.
-        add_executable(tst_config
-            tests/tst_config.cpp
-            src/Config.cpp
-            src/RgbFusion2.cpp
-            src/HidRawDevice.cpp
-            src/LampArray.cpp
-        )
-        target_link_libraries(tst_config PRIVATE Qt6::Test Qt6::Gui)
-        target_compile_options(tst_config PRIVATE -Wall -Wextra)
-        add_test(NAME config COMMAND tst_config)
+    # Config touches only QSettings and runs with QStandardPaths in test
+    # mode, so it needs neither the hardware nor the user's real config.
+    add_executable(tst_config
+        tests/tst_config.cpp
+        src/Config.cpp
+        src/RgbFusion2.cpp
+        src/HidRawDevice.cpp
+        src/LampArray.cpp
+    )
+    target_link_libraries(tst_config PRIVATE Qt6::Test Qt6::Gui)
+    target_compile_options(tst_config PRIVATE -Wall -Wextra)
+    add_test(NAME config COMMAND tst_config)
 
-        add_executable(tst_ui
-            tests/tst_ui.cpp
-            src/Localization.cpp
-            src/UiPreferences.cpp
-        )
-        target_link_libraries(tst_ui PRIVATE Qt6::Test Qt6::Gui)
-        # Packaging can remap __FILE__ for debug symbols.
-        target_compile_definitions(tst_ui PRIVATE GRC_CATALOG_DIR="${CMAKE_CURRENT_SOURCE_DIR}/i18n")
-        target_compile_options(tst_ui PRIVATE -Wall -Wextra)
-        add_dependencies(tst_ui GigabyteRGBController)
-        add_test(NAME ui COMMAND tst_ui)
-    else()
-        message(STATUS "Qt6Test not found - skipping tests")
-    endif()
+    add_executable(tst_ui
+        tests/tst_ui.cpp
+        src/Localization.cpp
+        src/UiPreferences.cpp
+    )
+    target_link_libraries(tst_ui PRIVATE Qt6::Test Qt6::Gui)
+    # Packaging can remap __FILE__ for debug symbols.
+    target_compile_definitions(tst_ui PRIVATE GRC_CATALOG_DIR="${CMAKE_CURRENT_SOURCE_DIR}/i18n")
+    target_compile_options(tst_ui PRIVATE -Wall -Wextra)
+    add_dependencies(tst_ui GigabyteRGBController)
+    add_test(NAME ui COMMAND tst_ui)
 endif()

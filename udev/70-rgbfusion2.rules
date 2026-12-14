@@ -4,7 +4,7 @@
 # so GigabyteRGBController does not have to run as root.
 #
 # Install:
-#   sudo cp 99-rgbfusion2.rules /etc/udev/rules.d/
+#   sudo cp 70-rgbfusion2.rules /etc/udev/rules.d/
 #   sudo udevadm control --reload-rules
 #   sudo udevadm trigger --subsystem-match=hidraw
 #

@@ -54,18 +54,14 @@ GigabyteRGBController управляет подсветкой материнск
 
 [Оригинальная тема](docs/images/localization/ru-original.png) · [Catppuccin Macchiato](docs/images/localization/ru-macchiato.png) · [Настройки](docs/images/localization/ru-settings.png) · [LampArray](docs/images/localization/ru-lamparray.png) · [Журнал протокола](docs/images/localization/ru-log.png)
 
-## Сборка для Arch Linux и CachyOS
+## Установка
 
-Установите инструменты сборки, Qt 6, языковые ресурсы Qt и плагин Wayland.
-
-```sh
-sudo pacman -S --needed base-devel cmake ninja qt6-base qt6-declarative qt6-tools qt6-translations qt6-wayland
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j"$(nproc)"
-ctest --test-dir build --output-on-failure
-```
-
-Для установки после проверки выполните `sudo cmake --install build`. Для уже установленной версии сначала сохраните резервную копию. Подробные процедуры обновления, отката и безопасного снятия скриншотов приведены в руководстве по сборке. [Обновление и откат](BUILD.md#upgrade-an-existing-installation)
+Выберите пакет для своей версии дистрибутива. Для Arch используйте
+`sudo pacman -U ./пакет.pkg.tar.zst`, для Debian и Ubuntu —
+`sudo apt install ./пакет.deb`, для Fedora — `sudo dnf install ./пакет.rpm`.
+Для AppImage системные правила udev и службы поставляются отдельным архивом.
+В руководстве приведены точные имена файлов, команды удаления и сборки.
+[Руководство](BUILD.md#native-packages) · [Результаты проверки](MULTI_DISTRO_REPORT.md)
 
 ## Обновление и откат
 
