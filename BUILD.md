@@ -12,7 +12,7 @@ DEB and RPM packages are built inside the named target distribution. See the
 | Debian 13 x86_64 | DEB | `sudo apt install ./gigabytergbcontroller_0.1.1_debian13_amd64.deb` |
 | Ubuntu 26.04 x86_64 | DEB | `sudo apt install ./gigabytergbcontroller_0.1.1_ubuntu2604_amd64.deb` |
 | Fedora 44 x86_64 | RPM | `sudo dnf install ./gigabytergbcontroller-0.1.1-1.fc44.x86_64.rpm` |
-| openSUSE Leap 16.0 x86_64 | RPM | `sudo zypper install ./gigabytergbcontroller-0.1.1-1.lp160.x86_64.rpm` |
+| openSUSE Leap 16.0 x86_64 | RPM | `sudo zypper install --allow-unsigned-rpm ./gigabytergbcontroller-0.1.1-1.lp160.x86_64.rpm` |
 
 Remove these packages with `sudo pacman -R gigabytergbcontroller`,
 `sudo apt remove gigabytergbcontroller` or
@@ -64,7 +64,7 @@ listed in [the container script](packaging/ci/container.sh). For Arch, install
 them with the following command.
 
 ```sh
-sudo pacman -S --needed base-devel cmake ninja qt6-base qt6-declarative qt6-tools qt6-translations qt6-wayland hicolor-icon-theme
+sudo pacman -S --needed base-devel cmake ninja qt6-base qt6-declarative qt6-tools qt6-translations qt6-wayland hicolor-icon-theme glibc-locales
 ```
 
 ```sh
